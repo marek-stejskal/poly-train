@@ -345,14 +345,14 @@ export function createWorld(scene: THREE.Scene): {
       const item = pending.shift()!;
       if (chunks.has(item.key)) continue;
       const chunk = makeChunk(item.x, item.z, item.distance);
-      chunk.group.visible = item.distance <= activeSettings.viewDistance;
+      chunk.group.visible = item.distance <= Math.min(activeSettings.viewDistance, activeSettings.lowLodDistance);
       chunks.set(item.key, chunk);
       scene.add(chunk.group);
     }
     for (const chunk of chunks.values()) {
       const [x, z] = chunk.key.split(',').map(Number);
       const distance = Math.max(Math.abs(x - centerX), Math.abs(z - centerZ));
-      chunk.group.visible = distance <= activeSettings.viewDistance;
+      chunk.group.visible = distance <= Math.min(activeSettings.viewDistance, activeSettings.lowLodDistance);
     }
   };
 
