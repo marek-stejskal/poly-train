@@ -21,6 +21,7 @@
         <nav class="debug-tabs">
           <button class="active" data-tab="terrain">TERÉN</button>
           <button data-tab="atmosphere">ATMOSFÉRA</button>
+          <button data-tab="performance">PERFORMANCE</button>
         </nav>
         <section class="debug-content active" data-panel="terrain">
           <label for="biome-select">Biom krajiny</label>
@@ -31,7 +32,12 @@
             <option value="pine">Jehličnatý les</option>
             <option value="highland">Vysočina</option>
           </select>
-          <p>Vynutí zvolený biom v načtených i nově generovaných částech světa.</p>
+          <label for="tree-density">Hustota stromů <output id="tree-density-value">100 %</output></label>
+          <input id="tree-density" type="range" min="0" max="200" step="5" value="100">
+          <div class="range-labels"><span>0 %</span><span>100 %</span><span>200 %</span></div>
+          <label for="view-distance">View distance <output id="view-distance-value">3 chunků</output></label>
+          <input id="view-distance" type="range" min="1" max="12" step="1" value="3">
+          <p>Určuje, jak daleko se zobrazují chunky kolem kamery. Hustota 100 % odpovídá výchozímu rozmístění stromů.</p>
         </section>
         <section class="debug-content" data-panel="atmosphere">
           <label for="time-slider">Denní doba <output id="time-value">14:00</output></label>
@@ -45,6 +51,17 @@
             <option value="winter">Zima</option>
           </select>
           <p>Čas upravuje polohu a barvu slunce i barvu oblohy. Období mění barevnost krajiny.</p>
+        </section>
+        <section class="debug-content" data-panel="performance">
+          <label for="generate-distance">Generate chunk distance <output id="generate-distance-value">4 chunků</output></label>
+          <input id="generate-distance" type="range" min="1" max="12" step="1" value="4">
+          <label for="lod-high">High LOD distance <output id="lod-high-value">1 chunk</output></label>
+          <input id="lod-high" type="range" min="0" max="8" step="1" value="1">
+          <label for="lod-medium">Medium LOD distance <output id="lod-medium-value">2 chunky</output></label>
+          <input id="lod-medium" type="range" min="1" max="10" step="1" value="2">
+          <label for="lod-low">Low LOD distance <output id="lod-low-value">4 chunky</output></label>
+          <input id="lod-low" type="range" min="1" max="12" step="1" value="4">
+          <p>Vzdálenosti LOD jsou v chunkech. High používá 32, Medium 16 a Low 8 segmentů. Generate distance přednačítá okolní chunky.</p>
         </section>
         <footer class="debug-footer">Změny se projeví okamžitě</footer>
       </aside>
