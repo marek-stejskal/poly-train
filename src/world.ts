@@ -35,6 +35,26 @@ export function terrainHeight(x: number, z: number): number {
   return broad + detail - riverCut;
 }
 
+type Biome = 'meadow' | 'woodland' | 'pine' | 'highland';
+
+function biomeAt(x: number, z: number, height = terrainHeight(x, z)): Biome {
+  if (height > 6.5) return 'highland';
+  const climate = noise(x * .0028 + 83, z * .0028 - 41);
+  if (climate < .34) return 'meadow';
+  if (climate > .68) return 'pine';
+  return 'woodland';
+}
+
+function terrainColor(x: number, z: number, height: number, slope: number): THREE.Color {
+  if (slope > 1.15) return new THREE.Color('#8d9285');
+  switch (biomeAt(x, z, height)) {
+    case 'meadow': return new THREE.Color('#a6b887');
+    case 'pine': return new THREE.Color('#718b70');
+    case 'highland': return new THREE.Color('#b5b39d');
+    default: return new THREE.Color('#91ad82');
+  }
+}
+
 interface Chunk {
   group: THREE.Group;
   terrain: THREE.BufferGeometry;
@@ -82,7 +102,7 @@ function makeTerrain(cx: number, cz: number, segments: number): THREE.BufferGeom
     const y = terrainHeight(x, z);
     positions.setY(i, y);
     const slope = Math.abs(y - terrainHeight(x + 1, z)) + Math.abs(y - terrainHeight(x, z + 1));
-    color.set(slope > 1.15 ? '#8d9a79' : y > 5 ? '#a8b18a' : '#91ad82');
+    color.copy(terrainColor(x, z, y, slope));
     const variation = .92 + hash(Math.floor(x / 3), Math.floor(z / 3)) * .13;
     colors.push(color.r * variation, color.g * variation, color.b * variation);
   }
@@ -108,10 +128,13 @@ function makeForest(cx: number, cz: number, spacing: number): THREE.Group {
       const worldX = cx * CHUNK_SIZE + jx;
       const worldZ = cz * CHUNK_SIZE + jz;
       const riverDist = Math.abs(worldZ - Math.sin(worldX * .018) * 17);
-      if (riverDist < 9 || Math.abs(worldZ) < 5 || hash(wx + 8, wz - 4) < .24) continue;
+      if (riverDist < 9 || Math.abs(worldZ) < 5) continue;
 
       const y = terrainHeight(worldX, worldZ);
-      const scale = .75 + hash(wx - 4, wz + 3) * .55;
+      const biome = biomeAt(worldX, worldZ, y);
+      const density = biome === 'meadow' ? .82 : biome === 'highland' ? .9 : biome === 'pine' ? .12 : .3;
+      if (hash(wx + 8, wz - 4) < density) continue;
+      const scale = (biome === 'pine' ? 1.05 : .75) + hash(wx - 4, wz + 3) * .55;
       dummy.position.set(jx, y + .9 * scale, jz);
       dummy.rotation.set(0, hash(wx, wz + 9) * Math.PI * 2, 0);
       dummy.scale.setScalar(scale);
@@ -122,7 +145,8 @@ function makeForest(cx: number, cz: number, spacing: number): THREE.Group {
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       crowns.push(dummy.matrix.clone());
-      colors.push(treePalette[Math.floor(hash(wx * 2, wz * 2) * treePalette.length)]);
+      const paletteOffset = biome === 'pine' ? 1 : biome === 'woodland' ? 0 : 2;
+      colors.push(treePalette[(paletteOffset + Math.floor(hash(wx * 2, wz * 2) * treePalette.length)) % treePalette.length]);
     }
   }
 
