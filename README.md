@@ -39,6 +39,9 @@ Browserový low-poly svět s procedurálně generovanou krajinou a železnicí. 
 - denní doba 00:00–24:00 mění polohu, intenzitu a barvu slunce i barvu oblohy
 - čtyři roční období mění odstíny terénu a korun stromů
 - debug menu lze skrýt a znovu otevřít tlačítkem v pravém dolním rohu
+- hustota stromů 0–200 % a view distance v počtu chunků
+- samostatná záložka Performance: generate chunk distance a hranice High / Medium / Low LOD
+- High / Medium / Low používají 32 / 16 / 8 segmentů; vzdálenější chunky se mohou přednačítat mimo aktuální view distance
 
 ## Spuštění lokálně
 
