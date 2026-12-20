@@ -71,8 +71,51 @@ const biomeSelect = document.querySelector<HTMLSelectElement>('#biome-select')!;
 const seasonSelect = document.querySelector<HTMLSelectElement>('#season-select')!;
 const timeSlider = document.querySelector<HTMLInputElement>('#time-slider')!;
 const timeValue = document.querySelector<HTMLElement>('#time-value')!;
+const treeDensity = document.querySelector<HTMLInputElement>('#tree-density')!;
+const treeDensityValue = document.querySelector<HTMLElement>('#tree-density-value')!;
+const viewDistance = document.querySelector<HTMLInputElement>('#view-distance')!;
+const viewDistanceValue = document.querySelector<HTMLElement>('#view-distance-value')!;
+const generateDistance = document.querySelector<HTMLInputElement>('#generate-distance')!;
+const generateDistanceValue = document.querySelector<HTMLElement>('#generate-distance-value')!;
+const lodHigh = document.querySelector<HTMLInputElement>('#lod-high')!;
+const lodMedium = document.querySelector<HTMLInputElement>('#lod-medium')!;
+const lodLow = document.querySelector<HTMLInputElement>('#lod-low')!;
+const lodHighValue = document.querySelector<HTMLElement>('#lod-high-value')!;
+const lodMediumValue = document.querySelector<HTMLElement>('#lod-medium-value')!;
+const lodLowValue = document.querySelector<HTMLElement>('#lod-low-value')!;
+function updateDebugValues(): void {
+  treeDensityValue.textContent = `${treeDensity.value} %`;
+  viewDistanceValue.textContent = `${viewDistance.value} chunků`;
+  generateDistanceValue.textContent = `${generateDistance.value} chunků`;
+  lodHighValue.textContent = `${lodHigh.value} chunků`;
+  lodMediumValue.textContent = `${lodMedium.value} chunků`;
+  lodLowValue.textContent = `${lodLow.value} chunků`;
+}
 function applyWorldSettings(): void {
-  world.setSettings({ biome: biomeSelect.value as 'auto' | 'meadow' | 'woodland' | 'pine' | 'highland', season });
+  const generate = Number(generateDistance.value);
+  const high = Math.min(Number(lodHigh.value), generate);
+  const medium = Math.max(high, Math.min(Number(lodMedium.value), generate));
+  const low = Math.max(medium, Math.min(Number(lodLow.value), generate));
+  lodHigh.value = String(high);
+  lodMedium.value = String(medium);
+  lodLow.value = String(low);
+  viewDistance.max = String(generate);
+  viewDistance.value = String(Math.min(Number(viewDistance.value), generate));
+  world.setSettings({
+    biome: biomeSelect.value as 'auto' | 'meadow' | 'woodland' | 'pine' | 'highland',
+    season,
+    treeDensity: Number(treeDensity.value) / 100,
+    viewDistance: Number(viewDistance.value),
+    generateDistance: generate,
+    highLodDistance: high,
+    mediumLodDistance: medium,
+    lowLodDistance: low
+  });
+  const range = Number(viewDistance.value) * 64;
+  camera.far = Math.max(900, range + 100);
+  camera.updateProjectionMatrix();
+  scene.fog = new THREE.Fog(scene.background as THREE.Color, range * .72, range);
+  updateDebugValues();
   applyAtmosphere();
 }
 biomeSelect.addEventListener('change', applyWorldSettings);
@@ -80,6 +123,10 @@ seasonSelect.addEventListener('change', () => {
   season = seasonSelect.value as typeof season;
   applyWorldSettings();
 });
+[treeDensity, viewDistance, generateDistance, lodHigh, lodMedium, lodLow].forEach(input => {
+  input.addEventListener('change', applyWorldSettings);
+});
+updateDebugValues();
 timeSlider.addEventListener('input', () => {
   timeOfDay = Number(timeSlider.value);
   timeValue.textContent = `${String(Math.floor(timeOfDay)).padStart(2, '0')}:${String(Math.round((timeOfDay % 1) * 60)).padStart(2, '0')}`;
