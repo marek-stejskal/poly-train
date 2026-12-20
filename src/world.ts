@@ -10,7 +10,8 @@ const trunkGeometry = new THREE.CylinderGeometry(.13, .2, 1.8, 5);
 const crownGeometry = new THREE.ConeGeometry(1.05, 2.8, 5);
 const trunkMaterial = new THREE.MeshStandardMaterial({ color: '#765b43', flatShading: true });
 const crownMaterial = new THREE.MeshStandardMaterial({ color: '#fff', flatShading: true });
-const terrainMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });\nconst skirtMaterial = new THREE.MeshStandardMaterial({ color: '#91ad82', roughness: 1, side: THREE.DoubleSide });
+const terrainMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+const skirtMaterial = new THREE.MeshStandardMaterial({ color: '#91ad82', roughness: 1, side: THREE.DoubleSide });
 const treePalette = ['#456b4e', '#527b57', '#64865c'].map(color => new THREE.Color(color));
 
 function hash(x: number, z: number): number {
@@ -42,7 +43,33 @@ interface Chunk {
   key: string;
 }
 
-function makeSkirts(positions: THREE.BufferAttribute, segments: number): THREE.BufferGeometry {\n  const vertices: number[] = [];\n  const indices: number[] = [];\n  const edgeIndices: number[][] = [];\n  for (let i = 0; i <= segments; i++) {\n    edgeIndices.push([i, segments * (segments + 1) + i, i * (segments + 1), i * (segments + 1) + segments]);\n  }\n  for (let edge = 0; edge < 4; edge++) {\n    for (let i = 0; i <= segments; i++) {\n      const index = edgeIndices[i][edge];\n      const x = positions.getX(index), y = positions.getY(index), z = positions.getZ(index);\n      vertices.push(x, y, z, x, y - 8, z);\n    }\n    const base = edge * (segments + 1) * 2;\n    for (let i = 0; i < segments; i++) {\n      const a = base + i * 2, b = a + 2;\n      indices.push(a, b, a + 1, b, b + 1, a + 1);\n    }\n  }\n  const geometry = new THREE.BufferGeometry();\n  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));\n  geometry.setIndex(indices);\n  geometry.computeVertexNormals();\n  return geometry;\n}\n\nfunction makeTerrain(cx: number, cz: number, segments: number): THREE.BufferGeometry {
+function makeSkirts(positions: THREE.BufferAttribute, segments: number): THREE.BufferGeometry {
+  const vertices: number[] = [];
+  const indices: number[] = [];
+  const edgeIndices: number[][] = [];
+  for (let i = 0; i <= segments; i++) {
+    edgeIndices.push([i, segments * (segments + 1) + i, i * (segments + 1), i * (segments + 1) + segments]);
+  }
+  for (let edge = 0; edge < 4; edge++) {
+    for (let i = 0; i <= segments; i++) {
+      const index = edgeIndices[i][edge];
+      const x = positions.getX(index), y = positions.getY(index), z = positions.getZ(index);
+      vertices.push(x, y, z, x, y - 8, z);
+    }
+    const base = edge * (segments + 1) * 2;
+    for (let i = 0; i < segments; i++) {
+      const a = base + i * 2, b = a + 2;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function makeTerrain(cx: number, cz: number, segments: number): THREE.BufferGeometry {
   const geometry = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, segments, segments);
   geometry.rotateX(-Math.PI / 2);
   const positions = geometry.attributes.position as THREE.BufferAttribute;
@@ -120,6 +147,10 @@ function makeChunk(cx: number, cz: number, distance: number): Chunk {
   const treeSpacing = distance <= 1 ? TREE_NEAR : distance <= 2 ? TREE_MID : TREE_FAR;
   const group = new THREE.Group();
   const terrain = makeTerrain(cx, cz, segments);
+  const skirt = makeSkirts(terrain.attributes.position as THREE.BufferAttribute, segments);
+  const skirtMesh = new THREE.Mesh(skirt, skirtMaterial);
+  skirtMesh.receiveShadow = distance <= 2;
+  group.add(skirtMesh);
   const terrainMesh = new THREE.Mesh(terrain, terrainMaterial);
   terrainMesh.receiveShadow = distance <= 2;
   terrainMesh.castShadow = false;
@@ -214,10 +245,17 @@ export function createWorld(scene: THREE.Scene): (cameraPosition: THREE.Vector3)
         for (let z = centerZ - LOAD_RADIUS; z <= centerZ + LOAD_RADIUS; z++) {
           const key = `${x},${z}`;
           wanted.add(key);
-          if (!chunks.has(key)) {
-            const distance = Math.max(Math.abs(x - centerX), Math.abs(z - centerZ));
-            pending.push({ x, z, distance, key });
+          const distance = Math.max(Math.abs(x - centerX), Math.abs(z - centerZ));
+          const wantedLod = distance <= 1 ? 32 : distance <= 2 ? 16 : 8;
+          const existing = chunks.get(key);
+          if (existing && existing.lod !== wantedLod) {
+            scene.remove(existing.group);
+            existing.terrain.dispose();
+            existing.skirt.dispose();
+            existing.group.traverse(object => { if (object instanceof THREE.InstancedMesh) object.dispose(); });
+            chunks.delete(key);
           }
+          if (!chunks.has(key)) pending.push({ x, z, distance, key });
         }
       }
       pending.sort((a, b) => a.distance - b.distance);
@@ -225,6 +263,7 @@ export function createWorld(scene: THREE.Scene): (cameraPosition: THREE.Vector3)
         if (!wanted.has(key)) {
           scene.remove(chunk.group);
           chunk.terrain.dispose();
+          chunk.skirt.dispose();
           chunk.group.traverse(object => {
             if (object instanceof THREE.InstancedMesh) {
               object.dispose();
