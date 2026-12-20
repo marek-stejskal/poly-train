@@ -153,7 +153,11 @@ function makeForest(cx: number, cz: number, spacing: number): THREE.Group {
       dummy.updateMatrix();
       crowns.push(dummy.matrix.clone());
       const paletteOffset = biome === 'pine' ? 1 : biome === 'woodland' ? 0 : 2;
-      colors.push(treePalette[(paletteOffset + Math.floor(hash(wx * 2, wz * 2) * treePalette.length)) % treePalette.length]);
+      const seasonalTreeTint: Record<Season, string> = {
+        spring: '#b8d2a0', summer: '#ffffff', autumn: '#d38b4e', winter: '#c7d1d0'
+      };
+      colors.push(treePalette[(paletteOffset + Math.floor(hash(wx * 2, wz * 2) * treePalette.length)) % treePalette.length]
+        .clone().multiply(new THREE.Color(seasonalTreeTint[activeSettings.season])));
     }
   }
 
