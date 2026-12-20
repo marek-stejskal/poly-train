@@ -2,7 +2,7 @@
 <html lang="cs"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#c7e1d4"><meta name="description" content="Poly Train – streamovaný low-poly železniční svět.">
-<title>Poly Train · Alpha 0.4</title>
+<title>Poly Train · Alpha 0.5</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c7e1d4;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#23372e}canvas{display:block}
 #hud{position:fixed;z-index:2;top:22px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
@@ -10,17 +10,40 @@
 .status{background:#f4f3e8d9;border:1px solid #ffffffaa;border-radius:30px;padding:10px 15px;font-size:10px;letter-spacing:.12em;color:#526a59}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#79a66d;margin-right:8px;box-shadow:0 0 0 3px #79a66d22}
 #help{position:fixed;z-index:2;bottom:22px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#f4f3e8df;border:1px solid #ffffffaa;border-radius:10px;padding:12px 18px;font-size:10px;color:#617166;box-shadow:0 5px 25px #344c3a18}#help b{font-size:9px;letter-spacing:.1em;color:#304c3b;margin:0 5px 0 12px}#help b:first-child{margin-left:0}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#c7e1d4;color:#315b48;letter-spacing:.15em;font-size:12px;z-index:5;transition:opacity .5s}#loading.hide{opacity:0;pointer-events:none}
+#debug-toggle{position:fixed;z-index:5;right:24px;bottom:22px;border:1px solid #ffffff99;border-radius:7px;padding:10px 13px;background:#243c32e8;color:#f3f2e8;font:10px ui-monospace,monospace;letter-spacing:.08em;cursor:pointer}
+#debug-panel{position:fixed;z-index:4;top:82px;right:24px;width:290px;overflow:hidden;border:1px solid #ffffffa8;border-radius:12px;background:#f3f5edee;color:#263b30;box-shadow:0 12px 40px #1c33252b;backdrop-filter:blur(16px);transition:opacity .2s,transform .2s}
+#debug-panel.collapsed{opacity:0;transform:translateY(8px) scale(.98);pointer-events:none}
+.debug-header{display:flex;justify-content:space-between;align-items:center;padding:17px 18px 14px;border-bottom:1px solid #dce4d9}.debug-header strong,.debug-header small{display:block;font-family:ui-monospace,monospace}.debug-header strong{font-size:11px;letter-spacing:.13em}.debug-header small{margin-top:4px;font-size:8px;letter-spacing:.1em;color:#829085}.debug-header>span{padding:5px 7px;border-radius:4px;background:#dfe9db;color:#54735a;font:8px ui-monospace,monospace}
+.debug-tabs{display:flex;padding:8px 10px 0;gap:5px}.debug-tabs button{flex:1;border:0;border-radius:5px;padding:10px 6px;background:transparent;color:#7a897d;font:9px ui-monospace,monospace;cursor:pointer}.debug-tabs button.active{background:#dfe9db;color:#294d3f}
+.debug-content{display:none;padding:17px 18px 15px}.debug-content.active{display:block}.debug-content label{display:flex;justify-content:space-between;margin:0 0 9px;font-size:11px;font-weight:700}.debug-content select{width:100%;padding:10px;border:1px solid #d6dfd3;border-radius:6px;background:#fffefa;color:#334b3d;font:11px system-ui,sans-serif}.debug-content p{margin:11px 0 0;color:#849087;font-size:9px;line-height:1.55}.debug-content input[type=range]{width:100%;accent-color:#52795c}.range-labels{display:flex;justify-content:space-between;margin-top:-3px;margin-bottom:18px;color:#929d94;font:8px ui-monospace,monospace}.debug-footer{padding:10px 18px;border-top:1px solid #dce4d9;color:#8a978d;font:8px ui-monospace,monospace}
+@media(max-width:600px){#debug-panel{top:68px;right:12px;width:min(290px,calc(100vw - 24px))}#debug-toggle{right:12px;bottom:58px}}
 @media(max-width:600px){#hud{top:12px;left:12px;right:12px}.status{font-size:8px;padding:8px}#help{bottom:12px;font-size:8px;padding:10px 12px}#help b{font-size:8px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
 </head><body>
-<div id="hud"><div class="brand"><div class="mark">P</div><div><strong>POLY TRAIN</strong><small>PROCEDURAL WORLD / ALPHA 0.4</small></div></div><div class="status"><span class="dot"></span>SVĚT SE STREAMUJE</div></div>
+<div id="hud"><div class="brand"><div class="mark">P</div><div><strong>POLY TRAIN</strong><small>PROCEDURAL WORLD / ALPHA 0.5</small></div></div><div class="status"><span class="dot"></span>SVĚT SE STREAMUJE</div></div>
 <div id="help"><b>LEVÉ TLAČÍTKO</b> otočení <b>KOLEČKO</b> přiblížení <b>PRAVÉ TLAČÍTKO</b> posun</div><div id="loading">NAČÍTÁM OKOLNÍ KRAJINU…</div>
+<button id="debug-toggle" aria-label="Přepnout debug menu">⚙ DEBUG</button>
+<aside id="debug-panel">
+<header class="debug-header"><div><strong>WORLD DEBUG</strong><small>SIMULATION CONTROLS</small></div><span>ALPHA 0.5</span></header>
+<nav class="debug-tabs"><button class="active" data-tab="terrain">TERÉN</button><button data-tab="atmosphere">ATMOSFÉRA</button></nav>
+<section class="debug-content active" data-panel="terrain">
+<label for="biome-select">Biom krajiny</label>
+<select id="biome-select"><option value="auto">Automaticky podle světa</option><option value="meadow">Louka</option><option value="woodland">Listnatý les</option><option value="pine">Jehličnatý les</option><option value="highland">Vysočina</option></select>
+<p>Vynutí zvolený biom v načtených i nově generovaných částech světa.</p></section>
+<section class="debug-content" data-panel="atmosphere">
+<label for="time-slider">Denní doba <output id="time-value">14:00</output></label>
+<input id="time-slider" type="range" min="0" max="23.99" step=".25" value="14"><div class="range-labels"><span>00:00</span><span>12:00</span><span>24:00</span></div>
+<label for="season-select">Roční období</label>
+<select id="season-select"><option value="spring">Jaro</option><option value="summer" selected>Léto</option><option value="autumn">Podzim</option><option value="winter">Zima</option></select>
+<p>Čas upravuje slunce a oblohu. Období mění barevnost krajiny.</p></section>
+<footer class="debug-footer">Změny se projeví okamžitě</footer></aside>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
 const SIZE=64,RADIUS=3;
+let activeBiome='auto',activeSeason='summer';
 const scene=new THREE.Scene();scene.background=new THREE.Color('#c7e1d4');scene.fog=new THREE.Fog('#c7e1d4',145,390);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,900);camera.position.set(78,66,92);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
@@ -31,8 +54,8 @@ function hash(x,z){const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.fl
 function smooth(t){return t*t*(3-2*t)}
 function noise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=smooth(x-ix),fz=smooth(z-iz),a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,fx),THREE.MathUtils.lerp(c,d,fx),fz)}
 function terrainHeight(x,z){const broad=(noise(x*.012,z*.012)-.5)*12,detail=(noise(x*.045+30,z*.045-10)-.5)*3,valley=Math.abs(z-Math.sin(x*.018)*17),cut=Math.max(0,1-valley/11)*2.5;return broad+detail-cut}
-function biomeAt(x,z,y=terrainHeight(x,z)){if(y>6.5)return 'highland';const climate=noise(x*.0028+83,z*.0028-41);if(climate<.34)return 'meadow';if(climate>.68)return 'pine';return 'woodland'}
-function biomeColor(x,z,y,slope){if(slope>1.15)return new THREE.Color('#8d9285');const b=biomeAt(x,z,y);return new THREE.Color(b==='meadow'?'#a6b887':b==='pine'?'#718b70':b==='highland'?'#b5b39d':'#91ad82')}
+function biomeAt(x,z,y=terrainHeight(x,z)){if(activeBiome!=='auto')return activeBiome;if(y>6.5)return 'highland';const climate=noise(x*.0028+83,z*.0028-41);if(climate<.34)return 'meadow';if(climate>.68)return 'pine';return 'woodland'}
+function biomeColor(x,z,y,slope){if(slope>1.15)return new THREE.Color('#8d9285');const b=biomeAt(x,z,y),base=new THREE.Color(b==='meadow'?'#a6b887':b==='pine'?'#718b70':b==='highland'?'#b5b39d':'#91ad82'),tint=new THREE.Color(activeSeason==='spring'?'#b9c99a':activeSeason==='autumn'?'#d8a56e':activeSeason==='winter'?'#dce4e0':'#ffffff');return base.multiply(tint)}
 
 const trunkGeo=new THREE.CylinderGeometry(.13,.2,1.8,5),crownGeo=new THREE.ConeGeometry(1.05,2.8,5);
 const trunkMat=new THREE.MeshStandardMaterial({color:'#765b43',flatShading:true}),crownMat=new THREE.MeshStandardMaterial({color:'#fff',flatShading:true});
@@ -48,6 +71,7 @@ function disposeChunk(chunk){scene.remove(chunk.group);chunk.terrain.dispose();c
 
 const chunks=new Map();let pending=[],centerX=NaN,centerZ=NaN;
 function updateWorld(position){const nx=Math.floor(position.x/SIZE),nz=Math.floor(position.z/SIZE);if(nx!==centerX||nz!==centerZ){centerX=nx;centerZ=nz;const wanted=new Set();pending=[];for(let x=nx-RADIUS;x<=nx+RADIUS;x++)for(let z=nz-RADIUS;z<=nz+RADIUS;z++){const key=x+','+z;wanted.add(key);const distance=Math.max(Math.abs(x-nx),Math.abs(z-nz)),lod=distance<=1?32:distance<=2?16:8,old=chunks.get(key);if(old&&old.lod!==lod){disposeChunk(old);chunks.delete(key)}if(!chunks.has(key))pending.push({x,z,distance,key})}pending.sort((a,b)=>a.distance-b.distance);for(const [key,chunk] of chunks)if(!wanted.has(key)){disposeChunk(chunk);chunks.delete(key)}}for(let i=0;i<2&&pending.length;i++){const item=pending.shift();if(chunks.has(item.key))continue;const chunk=makeChunk(item.x,item.z,item.distance);chunks.set(item.key,chunk);scene.add(chunk.group)}}
+function rebuildWorld(){activeBiome=document.querySelector('#biome-select').value;activeSeason=document.querySelector('#season-select').value;for(const chunk of chunks.values())disposeChunk(chunk);chunks.clear();pending=[];centerX=NaN;centerZ=NaN;}
 
 const riverPoints=[];for(let x=-900;x<=900;x+=8){const z=Math.sin(x*.018)*17;riverPoints.push(new THREE.Vector3(x,terrainHeight(x,z)+.12,z))}scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(riverPoints),500,2.1,7,false),new THREE.MeshStandardMaterial({color:'#77b9c0',roughness:.28,metalness:.08,flatShading:true})));
 const railway=new THREE.Group(),railMat=new THREE.MeshStandardMaterial({color:'#555b59',metalness:.65,roughness:.42}),woodMat=new THREE.MeshStandardMaterial({color:'#604d3b',roughness:1});
@@ -57,6 +81,15 @@ for(let x=-598;x<=598;x+=2.2){const h=terrainHeight(x,0),slope=Math.atan2(terrai
 sleepers.count=sleeperIndex;sleepers.instanceMatrix.needsUpdate=true;railway.add(sleepers);scene.add(railway);
 const train=new THREE.Group(),green=new THREE.MeshStandardMaterial({color:'#315b48',roughness:.72,flatShading:true}),dark=new THREE.MeshStandardMaterial({color:'#293a35',roughness:.65}),brass=new THREE.MeshStandardMaterial({color:'#c4a66a',metalness:.5,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:'#a8d1d0',metalness:.15,roughness:.2});function part(g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;train.add(o)}part(new THREE.BoxGeometry(7,2.2,2.7),green,0,2.05,0);part(new THREE.BoxGeometry(2.5,2.3,2.55),green,-1.6,3.9,0);part(new THREE.BoxGeometry(.08,1.1,1.7),glass,-.31,4.1,0);part(new THREE.CylinderGeometry(.22,.3,1.1,7),dark,2.3,3.7,0);part(new THREE.BoxGeometry(.35,.45,2.9),brass,3.55,1.55,0);for(const x of [-2.2,2.2])for(const z of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.22,12),dark);w.rotation.x=Math.PI/2;w.position.set(x,.95,z);w.castShadow=true;train.add(w)}train.position.set(-5,terrainHeight(-5,0)+.35,0);scene.add(train);
 
+
+let timeOfDay=14;
+function applyAtmosphere(){const daylight=Math.max(0,Math.sin((timeOfDay-6)/12*Math.PI)),angle=(timeOfDay-6)/24*Math.PI*2;sun.position.set(Math.cos(angle)*90,18+daylight*105,Math.sin(angle)*75);sun.intensity=.18+daylight*2.7;sun.color.set(timeOfDay<7||timeOfDay>18?'#f0a36d':'#fff1d2');const sky=timeOfDay<6||timeOfDay>19?'#26384b':timeOfDay<8||timeOfDay>17?'#d9b49a':activeSeason==='winter'?'#cbd8df':'#c7e1d4';scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,145,390)}
+document.querySelector('#debug-toggle').addEventListener('click',()=>document.querySelector('#debug-panel').classList.toggle('collapsed'));
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-tab],[data-panel]').forEach(el=>el.classList.remove('active'));button.classList.add('active');document.querySelector('[data-panel="'+button.dataset.tab+'"]').classList.add('active')}));
+document.querySelector('#biome-select').addEventListener('change',rebuildWorld);
+document.querySelector('#season-select').addEventListener('change',()=>{rebuildWorld();applyAtmosphere()});
+document.querySelector('#time-slider').addEventListener('input',event=>{timeOfDay=Number(event.target.value);document.querySelector('#time-value').textContent=String(Math.floor(timeOfDay)).padStart(2,'0')+':'+String(Math.round((timeOfDay%1)*60)).padStart(2,'0');applyAtmosphere()});
+applyAtmosphere();
 function animate(){requestAnimationFrame(animate);controls.update();updateWorld(camera.position);renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
 setTimeout(()=>document.querySelector('#loading').classList.add('hide'),1100);
