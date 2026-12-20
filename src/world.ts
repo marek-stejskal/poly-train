@@ -4,9 +4,20 @@ export const CHUNK_SIZE = 64;
 
 export type BiomeMode = 'auto' | 'meadow' | 'woodland' | 'pine' | 'highland';
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
-export interface WorldSettings { biome: BiomeMode; season: Season; }
-let activeSettings: WorldSettings = { biome: 'auto', season: 'summer' };
-const LOAD_RADIUS = 3;
+export interface WorldSettings {
+  biome: BiomeMode;
+  season: Season;
+  treeDensity: number;
+  viewDistance: number;
+  generateDistance: number;
+  highLodDistance: number;
+  mediumLodDistance: number;
+  lowLodDistance: number;
+}
+let activeSettings: WorldSettings = {
+  biome: 'auto', season: 'summer', treeDensity: 1, viewDistance: 3,
+  generateDistance: 4, highLodDistance: 1, mediumLodDistance: 2, lowLodDistance: 4
+};
 const TREE_NEAR = 5;
 const TREE_MID = 9;
 const TREE_FAR = 16;
@@ -140,7 +151,7 @@ function makeForest(cx: number, cz: number, spacing: number): THREE.Group {
       const y = terrainHeight(worldX, worldZ);
       const biome = biomeAt(worldX, worldZ, y);
       const density = biome === 'meadow' ? .82 : biome === 'highland' ? .9 : biome === 'pine' ? .12 : .3;
-      if (hash(wx + 8, wz - 4) < density) continue;
+      if (hash(wx + 8, wz - 4) < 1 - (1 - density) * activeSettings.treeDensity) continue;
       const scale = (biome === 'pine' ? 1.05 : .75) + hash(wx - 4, wz + 3) * .55;
       dummy.position.set(jx, y + .9 * scale, jz);
       dummy.rotation.set(0, hash(wx, wz + 9) * Math.PI * 2, 0);
@@ -178,7 +189,8 @@ function makeForest(cx: number, cz: number, spacing: number): THREE.Group {
 }
 
 function makeChunk(cx: number, cz: number, distance: number): Chunk {
-  const segments = distance <= 1 ? 32 : distance <= 2 ? 16 : 8;
+  const segments = distance <= activeSettings.highLodDistance ? 32
+    : distance <= activeSettings.mediumLodDistance ? 16 : 8;
   const treeSpacing = distance <= 1 ? TREE_NEAR : distance <= 2 ? TREE_MID : TREE_FAR;
   const group = new THREE.Group();
   const terrain = makeTerrain(cx, cz, segments);
@@ -273,7 +285,10 @@ function makeLocomotive(): THREE.Group {
   return train;
 }
 
-export function createWorld(scene: THREE.Scene): (cameraPosition: THREE.Vector3) => void {
+export function createWorld(scene: THREE.Scene): {
+  update: (cameraPosition: THREE.Vector3) => void;
+  setSettings: (settings: Partial<WorldSettings>) => void;
+} {
   const chunks = new Map<string, Chunk>();
   let pending: Array<{ x: number; z: number; distance: number; key: string }> = [];
   let centerX = Number.NaN;
@@ -291,12 +306,13 @@ export function createWorld(scene: THREE.Scene): (cameraPosition: THREE.Vector3)
       centerZ = nextZ;
       const wanted = new Set<string>();
       pending = [];
-      for (let x = centerX - LOAD_RADIUS; x <= centerX + LOAD_RADIUS; x++) {
-        for (let z = centerZ - LOAD_RADIUS; z <= centerZ + LOAD_RADIUS; z++) {
+      for (let x = centerX - activeSettings.generateDistance; x <= centerX + activeSettings.generateDistance; x++) {
+        for (let z = centerZ - activeSettings.generateDistance; z <= centerZ + activeSettings.generateDistance; z++) {
           const key = `${x},${z}`;
           wanted.add(key);
           const distance = Math.max(Math.abs(x - centerX), Math.abs(z - centerZ));
-          const wantedLod = distance <= 1 ? 32 : distance <= 2 ? 16 : 8;
+          const wantedLod = distance <= activeSettings.highLodDistance ? 32
+            : distance <= activeSettings.mediumLodDistance ? 16 : 8;
           const existing = chunks.get(key);
           if (existing && existing.lod !== wantedLod) {
             scene.remove(existing.group);
@@ -329,13 +345,25 @@ export function createWorld(scene: THREE.Scene): (cameraPosition: THREE.Vector3)
       const item = pending.shift()!;
       if (chunks.has(item.key)) continue;
       const chunk = makeChunk(item.x, item.z, item.distance);
+      chunk.group.visible = item.distance <= activeSettings.viewDistance;
       chunks.set(item.key, chunk);
       scene.add(chunk.group);
     }
+    for (const chunk of chunks.values()) {
+      const [x, z] = chunk.key.split(',').map(Number);
+      const distance = Math.max(Math.abs(x - centerX), Math.abs(z - centerZ));
+      chunk.group.visible = distance <= activeSettings.viewDistance;
+    }
   };
 
-  const setSettings = (settings: WorldSettings): void => {
-    activeSettings = { ...settings };
+  const setSettings = (settings: Partial<WorldSettings>): void => {
+    activeSettings = { ...activeSettings, ...settings };
+    activeSettings.generateDistance = THREE.MathUtils.clamp(Math.round(activeSettings.generateDistance), 1, 12);
+    activeSettings.viewDistance = THREE.MathUtils.clamp(Math.round(activeSettings.viewDistance), 1, activeSettings.generateDistance);
+    activeSettings.highLodDistance = THREE.MathUtils.clamp(Math.round(activeSettings.highLodDistance), 0, activeSettings.generateDistance);
+    activeSettings.mediumLodDistance = THREE.MathUtils.clamp(Math.round(activeSettings.mediumLodDistance), activeSettings.highLodDistance, activeSettings.generateDistance);
+    activeSettings.lowLodDistance = THREE.MathUtils.clamp(Math.round(activeSettings.lowLodDistance), activeSettings.mediumLodDistance, activeSettings.generateDistance);
+    activeSettings.treeDensity = THREE.MathUtils.clamp(activeSettings.treeDensity, 0, 2);
     for (const chunk of chunks.values()) {
       scene.remove(chunk.group);
       chunk.terrain.dispose();
