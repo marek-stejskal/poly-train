@@ -11,7 +11,7 @@
 #help{position:fixed;z-index:2;bottom:22px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#f4f3e8df;border:1px solid #ffffffaa;border-radius:10px;padding:12px 18px;font-size:10px;color:#617166;box-shadow:0 5px 25px #344c3a18}#help b{font-size:9px;letter-spacing:.1em;color:#304c3b;margin:0 5px 0 12px}#help b:first-child{margin-left:0}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#c7e1d4;color:#315b48;letter-spacing:.15em;font-size:12px;z-index:5;transition:opacity .5s}#loading.hide{opacity:0;pointer-events:none}
 #debug-toggle{position:fixed;z-index:5;right:24px;bottom:22px;border:1px solid #ffffff99;border-radius:7px;padding:10px 13px;background:#243c32e8;color:#f3f2e8;font:10px ui-monospace,monospace;letter-spacing:.08em;cursor:pointer}
-#debug-panel{position:fixed;z-index:4;top:82px;right:24px;width:290px;overflow:hidden;border:1px solid #ffffffa8;border-radius:12px;background:#f3f5edee;color:#263b30;box-shadow:0 12px 40px #1c33252b;backdrop-filter:blur(16px);transition:opacity .2s,transform .2s}
+#debug-panel{position:fixed;z-index:4;top:82px;right:24px;width:290px;max-height:calc(100vh - 110px);overflow-y:auto;border:1px solid #ffffffa8;border-radius:12px;background:#f3f5edee;color:#263b30;box-shadow:0 12px 40px #1c33252b;backdrop-filter:blur(16px);transition:opacity .2s,transform .2s}
 #debug-panel.collapsed{opacity:0;transform:translateY(8px) scale(.98);pointer-events:none}
 .debug-header{display:flex;justify-content:space-between;align-items:center;padding:17px 18px 14px;border-bottom:1px solid #dce4d9}.debug-header strong,.debug-header small{display:block;font-family:ui-monospace,monospace}.debug-header strong{font-size:11px;letter-spacing:.13em}.debug-header small{margin-top:4px;font-size:8px;letter-spacing:.1em;color:#829085}.debug-header>span{padding:5px 7px;border-radius:4px;background:#dfe9db;color:#54735a;font:8px ui-monospace,monospace}
 .debug-tabs{display:flex;padding:8px 10px 0;gap:5px}.debug-tabs button{flex:1;border:0;border-radius:5px;padding:10px 6px;background:transparent;color:#7a897d;font:9px ui-monospace,monospace;cursor:pointer}.debug-tabs button.active{background:#dfe9db;color:#294d3f}
@@ -21,11 +21,11 @@
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
 </head><body>
-<div id="hud"><div class="brand"><div class="mark">P</div><div><strong>POLY TRAIN</strong><small>PROCEDURAL WORLD / ALPHA 0.5</small></div></div><div class="status"><span class="dot"></span>SVĚT SE STREAMUJE</div></div>
+<div id="hud"><div class="brand"><div class="mark">P</div><div><strong>POLY TRAIN</strong><small>PROCEDURAL WORLD / ALPHA 0.6</small></div></div><div class="status"><span class="dot"></span>SVĚT SE STREAMUJE</div></div>
 <div id="help"><b>LEVÉ TLAČÍTKO</b> otočení <b>KOLEČKO</b> přiblížení <b>PRAVÉ TLAČÍTKO</b> posun</div><div id="loading">NAČÍTÁM OKOLNÍ KRAJINU…</div>
 <button id="debug-toggle" aria-label="Přepnout debug menu">⚙ DEBUG</button>
 <aside id="debug-panel">
-<header class="debug-header"><div><strong>WORLD DEBUG</strong><small>SIMULATION CONTROLS</small></div><span>ALPHA 0.5</span></header>
+<header class="debug-header"><div><strong>WORLD DEBUG</strong><small>SIMULATION CONTROLS</small></div><span>ALPHA 0.6</span></header>
 <nav class="debug-tabs"><button class="active" data-tab="terrain">TERÉN</button><button data-tab="atmosphere">ATMOSFÉRA</button><button data-tab="performance">PERFORMANCE</button></nav>
 <section class="debug-content active" data-panel="terrain">
 <label for="biome-select">Biom krajiny</label>
