@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 
 export const CHUNK_SIZE = 64;
+
+export type BiomeMode = 'auto' | 'meadow' | 'woodland' | 'pine' | 'highland';
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+export interface WorldSettings { biome: BiomeMode; season: Season; }
+let activeSettings: WorldSettings = { biome: 'auto', season: 'summer' };
 const LOAD_RADIUS = 3;
 const TREE_NEAR = 5;
 const TREE_MID = 9;
@@ -38,6 +43,7 @@ export function terrainHeight(x: number, z: number): number {
 type Biome = 'meadow' | 'woodland' | 'pine' | 'highland';
 
 function biomeAt(x: number, z: number, height = terrainHeight(x, z)): Biome {
+  if (activeSettings.biome !== 'auto') return activeSettings.biome;
   if (height > 6.5) return 'highland';
   const climate = noise(x * .0028 + 83, z * .0028 - 41);
   if (climate < .34) return 'meadow';
@@ -47,12 +53,13 @@ function biomeAt(x: number, z: number, height = terrainHeight(x, z)): Biome {
 
 function terrainColor(x: number, z: number, height: number, slope: number): THREE.Color {
   if (slope > 1.15) return new THREE.Color('#8d9285');
-  switch (biomeAt(x, z, height)) {
-    case 'meadow': return new THREE.Color('#a6b887');
-    case 'pine': return new THREE.Color('#718b70');
-    case 'highland': return new THREE.Color('#b5b39d');
-    default: return new THREE.Color('#91ad82');
-  }
+  const colors: Record<Biome, string> = {
+    meadow: '#a6b887', pine: '#718b70', highland: '#b5b39d', woodland: '#91ad82'
+  };
+  const seasonal: Record<Season, string> = {
+    spring: '#b9c99a', summer: '#ffffff', autumn: '#d8a56e', winter: '#dce4e0'
+  };
+  return new THREE.Color(colors[biomeAt(x, z, height)]).multiply(new THREE.Color(seasonal[activeSettings.season]));
 }
 
 interface Chunk {
@@ -272,7 +279,7 @@ export function createWorld(scene: THREE.Scene): (cameraPosition: THREE.Vector3)
   scene.add(makeRailway());
   scene.add(makeLocomotive());
 
-  return (cameraPosition: THREE.Vector3): void => {
+  const update = (cameraPosition: THREE.Vector3): void => {
     const nextX = Math.floor(cameraPosition.x / CHUNK_SIZE);
     const nextZ = Math.floor(cameraPosition.z / CHUNK_SIZE);
     if (nextX !== centerX || nextZ !== centerZ) {
@@ -322,4 +329,20 @@ export function createWorld(scene: THREE.Scene): (cameraPosition: THREE.Vector3)
       scene.add(chunk.group);
     }
   };
+
+  const setSettings = (settings: WorldSettings): void => {
+    activeSettings = { ...settings };
+    for (const chunk of chunks.values()) {
+      scene.remove(chunk.group);
+      chunk.terrain.dispose();
+      chunk.skirt.dispose();
+      chunk.group.traverse(object => { if (object instanceof THREE.InstancedMesh) object.dispose(); });
+    }
+    chunks.clear();
+    pending = [];
+    centerX = Number.NaN;
+    centerZ = Number.NaN;
+  };
+
+  return { update, setSettings };
 }
