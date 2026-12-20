@@ -178,11 +178,16 @@ function makeRailway(): THREE.Group {
   const group = new THREE.Group();
   const railMat = new THREE.MeshStandardMaterial({ color: '#555b59', metalness: .65, roughness: .42 });
   const sleeperMat = new THREE.MeshStandardMaterial({ color: '#604d3b', roughness: 1 });
-  const railGeo = new THREE.BoxGeometry(1200, .18, .16);
+
+  // Rails follow the sampled terrain profile instead of cutting through hills.
   for (const z of [-1.05, 1.05]) {
-    const rail = new THREE.Mesh(railGeo, railMat);
+    const points: THREE.Vector3[] = [];
+    for (let x = -600; x <= 600; x += 4) {
+      points.push(new THREE.Vector3(x, terrainHeight(x, 0) + .24, z));
+    }
+    const curve = new THREE.CatmullRomCurve3(points);
+    const rail = new THREE.Mesh(new THREE.TubeGeometry(curve, 600, .09, 6, false), railMat);
     rail.castShadow = true;
-    rail.position.z = z;
     group.add(rail);
   }
 
@@ -192,14 +197,16 @@ function makeRailway(): THREE.Group {
   const transform = new THREE.Object3D();
   let index = 0;
   for (let x = -598; x <= 598; x += 2.2) {
-    transform.position.set(x, -.12, 0);
+    const height = terrainHeight(x, 0);
+    const slope = Math.atan2(terrainHeight(x + 1, 0) - terrainHeight(x - 1, 0), 2);
+    transform.position.set(x, height + .08, 0);
+    transform.rotation.set(0, 0, slope);
     transform.updateMatrix();
     sleepers.setMatrixAt(index++, transform.matrix);
   }
   sleepers.count = index;
   sleepers.instanceMatrix.needsUpdate = true;
   group.add(sleepers);
-  group.position.y = terrainHeight(0, 0) + .24;
   return group;
 }
 
