@@ -31,6 +31,15 @@ Browserový low-poly svět s procedurálně generovanou krajinou a železnicí. 
 - pražce zůstávají instancované a kopírují lokální sklon tratě
 - trať už není jedna vodorovná deska, která se v kopcích schovává pod zemí nebo levituje
 
+## Debug menu – terén a atmosféra
+
+- panel WORLD DEBUG s oddělenými záložkami Terén a Atmosféra
+- ruční přepnutí biomu na louku, listnatý les, jehličnatý les nebo vysočinu; režim Auto obnoví přirozené rozložení
+- změna biomu přegeneruje aktuálně načtené chunky
+- denní doba 00:00–24:00 mění polohu, intenzitu a barvu slunce i barvu oblohy
+- čtyři roční období mění odstíny terénu a korun stromů
+- debug menu lze skrýt a znovu otevřít tlačítkem v pravém dolním rohu
+
 ## Spuštění lokálně
 
 Vyžaduje Node.js 22 nebo novější.
@@ -52,6 +61,7 @@ npm run preview
 - Levé tlačítko myši: otáčení kamery
 - Pravé tlačítko myši: posun
 - Kolečko: přiblížení / oddálení
+- Tlačítko DEBUG: otevření / skrytí vývojářského panelu
 
 ## Technologie
 
