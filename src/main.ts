@@ -54,7 +54,8 @@ function applyAtmosphere(): void {
     : timeOfDay < 8 || timeOfDay > 17 ? '#d9b49a'
     : season === 'winter' ? '#cbd8df' : '#c7e1d4';
   scene.background = new THREE.Color(sky);
-  scene.fog = new THREE.Fog(sky, 145, 390);
+  const fogRange = Number(document.querySelector<HTMLInputElement>('#view-distance')?.value ?? 3) * 64;
+  scene.fog = new THREE.Fog(sky, fogRange * .72, fogRange);
 }
 
 const debugPanel = document.querySelector<HTMLElement>('#debug-panel')!;
