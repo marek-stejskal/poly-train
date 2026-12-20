@@ -40,14 +40,59 @@ sun.shadow.camera.top = 140;
 sun.shadow.camera.bottom = -140;
 scene.add(sun);
 
-const updateWorld = createWorld(scene);
+const world = createWorld(scene);
+let season: 'spring' | 'summer' | 'autumn' | 'winter' = 'summer';
+let timeOfDay = 14;
+
+function applyAtmosphere(): void {
+  const daylight = Math.max(0, Math.sin((timeOfDay - 6) / 12 * Math.PI));
+  const angle = (timeOfDay - 6) / 24 * Math.PI * 2;
+  sun.position.set(Math.cos(angle) * 90, 18 + daylight * 105, Math.sin(angle) * 75);
+  sun.intensity = .18 + daylight * 2.7;
+  sun.color.set(timeOfDay < 7 || timeOfDay > 18 ? '#f0a36d' : '#fff1d2');
+  const sky = timeOfDay < 6 || timeOfDay > 19 ? '#26384b'
+    : timeOfDay < 8 || timeOfDay > 17 ? '#d9b49a'
+    : season === 'winter' ? '#cbd8df' : '#c7e1d4';
+  scene.background = new THREE.Color(sky);
+  scene.fog = new THREE.Fog(sky, 145, 390);
+}
+
+const debugPanel = document.querySelector<HTMLElement>('#debug-panel')!;
+const debugToggle = document.querySelector<HTMLButtonElement>('#debug-toggle')!;
+debugToggle.addEventListener('click', () => debugPanel.classList.toggle('collapsed'));
+document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab], [data-panel]').forEach(element => element.classList.remove('active'));
+    button.classList.add('active');
+    document.querySelector<HTMLElement>(`[data-panel="${button.dataset.tab}"]`)?.classList.add('active');
+  });
+});
+const biomeSelect = document.querySelector<HTMLSelectElement>('#biome-select')!;
+const seasonSelect = document.querySelector<HTMLSelectElement>('#season-select')!;
+const timeSlider = document.querySelector<HTMLInputElement>('#time-slider')!;
+const timeValue = document.querySelector<HTMLElement>('#time-value')!;
+function applyWorldSettings(): void {
+  world.setSettings({ biome: biomeSelect.value as 'auto' | 'meadow' | 'woodland' | 'pine' | 'highland', season });
+  applyAtmosphere();
+}
+biomeSelect.addEventListener('change', applyWorldSettings);
+seasonSelect.addEventListener('change', () => {
+  season = seasonSelect.value as typeof season;
+  applyWorldSettings();
+});
+timeSlider.addEventListener('input', () => {
+  timeOfDay = Number(timeSlider.value);
+  timeValue.textContent = `${String(Math.floor(timeOfDay)).padStart(2, '0')}:${String(Math.round((timeOfDay % 1) * 60)).padStart(2, '0')}`;
+  applyAtmosphere();
+});
+applyAtmosphere();
 const clock = new THREE.Clock();
 
 function animate(): void {
   requestAnimationFrame(animate);
   clock.getDelta();
   controls.update();
-  updateWorld(camera.position);
+  world.update(camera.position);
   renderer.render(scene, camera);
 }
 animate();
