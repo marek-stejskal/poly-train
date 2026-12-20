@@ -18,6 +18,12 @@ Browserový low-poly svět s procedurálně generovanou krajinou a železnicí. 
 - odstraňování vzdálených chunků a uvolňování jejich GPU prostředků
 - terénní okrajové stěny pro omezení viditelných spár mezi LOD úrovněmi
 
+## Základ železničního profilu
+
+- kolejnice jsou generované po křivce podle výšky procedurálního terénu
+- pražce zůstávají instancované a kopírují lokální sklon tratě
+- trať už není jedna vodorovná deska, která se v kopcích schovává pod zemí nebo levituje
+
 ## Spuštění lokálně
 
 Vyžaduje Node.js 22 nebo novější.
