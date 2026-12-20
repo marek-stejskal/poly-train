@@ -185,12 +185,20 @@ function makeRailway(): THREE.Group {
     rail.position.z = z;
     group.add(rail);
   }
+
   const sleeperGeo = new THREE.BoxGeometry(1.05, .16, 3.2);
+  const sleeperCount = Math.floor(1196 / 2.2) + 1;
+  const sleepers = new THREE.InstancedMesh(sleeperGeo, sleeperMat, sleeperCount);
+  const transform = new THREE.Object3D();
+  let index = 0;
   for (let x = -598; x <= 598; x += 2.2) {
-    const sleeper = new THREE.Mesh(sleeperGeo, sleeperMat);
-    sleeper.position.set(x, -.12, 0);
-    group.add(sleeper);
+    transform.position.set(x, -.12, 0);
+    transform.updateMatrix();
+    sleepers.setMatrixAt(index++, transform.matrix);
   }
+  sleepers.count = index;
+  sleepers.instanceMatrix.needsUpdate = true;
+  group.add(sleepers);
   group.position.y = terrainHeight(0, 0) + .24;
   return group;
 }
