@@ -18,6 +18,13 @@ Browserový low-poly svět s procedurálně generovanou krajinou a železnicí. 
 - odstraňování vzdálených chunků a uvolňování jejich GPU prostředků
 - terénní okrajové stěny pro omezení viditelných spár mezi LOD úrovněmi
 
+## Biomy – základní rozvrstvení
+
+- deterministické zóny luk, smíšeného lesa, jehličnatého lesa a vysočiny
+- barva terénu se mění podle biomu a sklonu svahu
+- hustota stromů a jejich barevná variace odpovídají typu krajiny
+- generování biomů je nezávislé na pořadí načítání chunků, takže hranice zůstávají stabilní
+
 ## Základ železničního profilu
 
 - kolejnice jsou generované po křivce podle výšky procedurálního terénu
