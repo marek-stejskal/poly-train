@@ -2,14 +2,21 @@
 
 Browserový low-poly svět s procedurálně generovanou krajinou a železnicí. Projekt je ve fázi raného prototypu.
 
-## Milestone 1 – první hratelná scéna
+## Milestone 1 – první scéna
 
 - Three.js + TypeScript + Vite
 - procedurální výška terénu kombinující několik vrstev šumu
-- 5 × 5 terénních chunků
-- instancovaný les, řeka, koleje a jednoduchá lokomotiva
+- instancovaná vegetace, řeka, trať a jednoduchá lokomotiva
 - orbit kamera s otáčením, přiblížením a posunem
-- GitHub Actions workflow pro automatické nasazení na GitHub Pages
+
+## Milestone 2 – streamovaný svět
+
+- načítání chunků podle polohy kamery v rozsahu 7 × 7 chunků
+- tři úrovně detailů terénu (32 / 16 / 8 segmentů)
+- hustota vegetace přizpůsobená vzdálenosti
+- generování nejvýše dvou nových chunků za snímek, aby se omezily záseky
+- odstraňování vzdálených chunků a uvolňování jejich GPU prostředků
+- terénní okrajové stěny pro omezení viditelných spár mezi LOD úrovněmi
 
 ## Spuštění lokálně
 
@@ -40,13 +47,15 @@ npm run preview
 - Vite
 - Procedurální deterministický noise
 - InstancedMesh pro vegetaci
+- Chunk streaming a distance-based LOD
 
 ## Roadmap
 
-1. **Základní svět:** terén, chunková struktura, les, řeka, trať, lokomotiva a kamera.
-2. **Rozšíření světa:** skutečné streamování chunků podle kamery/hráče, LOD, biomy a říční síť.
+1. **Základní svět:** terén, les, řeka, trať, lokomotiva a kamera.
+2. **Streamovaný svět:** dynamické chunky, LOD a efektivní vegetace.
 3. **Železnice:** pokládání kolejí, výhybky, vlaky, fyzika a simulace.
+4. **Svět:** biomy, síť řek, zajímavá místa a rozšířená simulace.
 
 ## Nasazení
 
-Workflow v `.github/workflows/deploy.yml` sestaví aplikaci a publikuje ji na GitHub Pages. V nastavení repozitáře musí být v **Settings → Pages → Build and deployment → Source** zvoleno **GitHub Actions**.
+Projekt se publikuje staticky na GitHub Pages z větve `gh-pages`. Zdrojový kód je ve větvi `main`. Build a publikování se provádí ručně, bez GitHub Actions.
