@@ -56,7 +56,7 @@ function makeForest(scene: THREE.Scene): THREE.Group {
   const trunkGeo = new THREE.CylinderGeometry(.13, .2, 1.8, 5);
   const crownGeo = new THREE.ConeGeometry(1.05, 2.8, 5);
   const trunkMat = new THREE.MeshStandardMaterial({ color: '#765b43', flatShading: true });
-  const crownMats = ['#456b4e', '#527b57', '#64865c'].map(c => new THREE.MeshStandardMaterial({ color: c, flatShading: true }));
+  const crownMat = new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true });
   const trunks: THREE.Matrix4[] = [], crowns: THREE.Matrix4[] = [], crownColors: number[] = [];
   const dummy = new THREE.Object3D();
   for (let x = -155; x <= 155; x += 5) {
@@ -81,7 +81,7 @@ function makeForest(scene: THREE.Scene): THREE.Group {
   }
   const trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, trunks.length);
   trunks.forEach((m, i) => trunkMesh.setMatrixAt(i, m));
-  const crownMesh = new THREE.InstancedMesh(crownGeo, crownMats, crowns.length);
+  const crownMesh = new THREE.InstancedMesh(crownGeo, crownMat, crowns.length);
   crowns.forEach((m, i) => { crownMesh.setMatrixAt(i, m); crownMesh.setColorAt(i, new THREE.Color(['#456b4e', '#527b57', '#64865c'][crownColors[i]])); });
   trunkMesh.castShadow = true;
   crownMesh.castShadow = true;
