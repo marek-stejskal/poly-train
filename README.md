@@ -1,25 +1,52 @@
 # Poly Train
 
-A browser-based low-poly railway and procedural world prototype.
+Browserový low-poly svět s procedurálně generovanou krajinou a železnicí. Projekt je ve fázi raného prototypu.
 
-## Planned technology
+## Milestone 1 – první hratelná scéna
 
-- Three.js and TypeScript
-- Vite for development and production builds
-- Chunk-based procedural terrain streaming
-- Instanced vegetation and biome generation
-- Railway construction and train simulation in later milestones
+- Three.js + TypeScript + Vite
+- procedurální výška terénu kombinující několik vrstev šumu
+- 5 × 5 terénních chunků
+- instancovaný les, řeka, koleje a jednoduchá lokomotiva
+- orbit kamera s otáčením, přiblížením a posunem
+- GitHub Actions workflow pro automatické nasazení na GitHub Pages
 
-## Development
+## Spuštění lokálně
 
-The initial prototype is planned around a lightweight browser renderer, with performance targets that include integrated GPUs.
+Vyžaduje Node.js 22 nebo novější.
+
+```bash
+npm install
+npm run dev
+```
+
+Produkční sestavení:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Ovládání
+
+- Levé tlačítko myši: otáčení kamery
+- Pravé tlačítko myši: posun
+- Kolečko: přiblížení / oddálení
+
+## Technologie
+
+- Three.js
+- TypeScript
+- Vite
+- Procedurální deterministický noise
+- InstancedMesh pro vegetaci
 
 ## Roadmap
 
-1. Procedural terrain, streamed chunks, forests, river, track, locomotive, and camera controls.
-2. Terrain detail, LOD, river networks, and biomes.
-3. Railway construction, train physics, economy, and simulation.
+1. **Základní svět:** terén, chunková struktura, les, řeka, trať, lokomotiva a kamera.
+2. **Rozšíření světa:** skutečné streamování chunků podle kamery/hráče, LOD, biomy a říční síť.
+3. **Železnice:** pokládání kolejí, výhybky, vlaky, fyzika a simulace.
 
-## Status
+## Nasazení
 
-Prototype repository initialized; implementation milestones will be added incrementally.
+Workflow v `.github/workflows/deploy.yml` sestaví aplikaci a publikuje ji na GitHub Pages. V nastavení repozitáře musí být v **Settings → Pages → Build and deployment → Source** zvoleno **GitHub Actions**.
