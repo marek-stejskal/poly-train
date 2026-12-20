@@ -15,6 +15,39 @@
       </div>
       <div id="help"><span>LEVÉ TLAČÍTKO</span> otočení <i></i><span>KOLEČKO</span> přiblížení <i></i><span>PRAVÉ TLAČÍTKO</span> posun</div>
       <div id="crosshair"></div>
+      <button id="debug-toggle" aria-label="Přepnout debug menu">⚙ DEBUG</button>
+      <aside id="debug-panel">
+        <header class="debug-header"><div><strong>WORLD DEBUG</strong><small>SIMULATION CONTROLS</small></div><span>ALPHA</span></header>
+        <nav class="debug-tabs">
+          <button class="active" data-tab="terrain">TERÉN</button>
+          <button data-tab="atmosphere">ATMOSFÉRA</button>
+        </nav>
+        <section class="debug-content active" data-panel="terrain">
+          <label for="biome-select">Biom krajiny</label>
+          <select id="biome-select">
+            <option value="auto">Automaticky podle světa</option>
+            <option value="meadow">Louka</option>
+            <option value="woodland">Listnatý les</option>
+            <option value="pine">Jehličnatý les</option>
+            <option value="highland">Vysočina</option>
+          </select>
+          <p>Vynutí zvolený biom v načtených i nově generovaných částech světa.</p>
+        </section>
+        <section class="debug-content" data-panel="atmosphere">
+          <label for="time-slider">Denní doba <output id="time-value">14:00</output></label>
+          <input id="time-slider" type="range" min="0" max="23.99" step=".25" value="14">
+          <div class="range-labels"><span>00:00</span><span>12:00</span><span>24:00</span></div>
+          <label for="season-select">Roční období</label>
+          <select id="season-select">
+            <option value="spring">Jaro</option>
+            <option value="summer" selected>Léto</option>
+            <option value="autumn">Podzim</option>
+            <option value="winter">Zima</option>
+          </select>
+          <p>Čas upravuje polohu a barvu slunce i barvu oblohy. Období mění barevnost krajiny.</p>
+        </section>
+        <footer class="debug-footer">Změny se projeví okamžitě</footer>
+      </aside>
       <div id="loading">Načítám okolní krajinu…</div>
     </div>
     <script type="module" src="/src/main.ts"></script>
