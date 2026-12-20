@@ -10,7 +10,7 @@ const trunkGeometry = new THREE.CylinderGeometry(.13, .2, 1.8, 5);
 const crownGeometry = new THREE.ConeGeometry(1.05, 2.8, 5);
 const trunkMaterial = new THREE.MeshStandardMaterial({ color: '#765b43', flatShading: true });
 const crownMaterial = new THREE.MeshStandardMaterial({ color: '#fff', flatShading: true });
-const terrainMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+const terrainMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });\nconst skirtMaterial = new THREE.MeshStandardMaterial({ color: '#91ad82', roughness: 1, side: THREE.DoubleSide });
 const treePalette = ['#456b4e', '#527b57', '#64865c'].map(color => new THREE.Color(color));
 
 function hash(x: number, z: number): number {
@@ -37,10 +37,12 @@ export function terrainHeight(x: number, z: number): number {
 interface Chunk {
   group: THREE.Group;
   terrain: THREE.BufferGeometry;
+  skirt: THREE.BufferGeometry;
+  lod: number;
   key: string;
 }
 
-function makeTerrain(cx: number, cz: number, segments: number): THREE.BufferGeometry {
+function makeSkirts(positions: THREE.BufferAttribute, segments: number): THREE.BufferGeometry {\n  const vertices: number[] = [];\n  const indices: number[] = [];\n  const edgeIndices: number[][] = [];\n  for (let i = 0; i <= segments; i++) {\n    edgeIndices.push([i, segments * (segments + 1) + i, i * (segments + 1), i * (segments + 1) + segments]);\n  }\n  for (let edge = 0; edge < 4; edge++) {\n    for (let i = 0; i <= segments; i++) {\n      const index = edgeIndices[i][edge];\n      const x = positions.getX(index), y = positions.getY(index), z = positions.getZ(index);\n      vertices.push(x, y, z, x, y - 8, z);\n    }\n    const base = edge * (segments + 1) * 2;\n    for (let i = 0; i < segments; i++) {\n      const a = base + i * 2, b = a + 2;\n      indices.push(a, b, a + 1, b, b + 1, a + 1);\n    }\n  }\n  const geometry = new THREE.BufferGeometry();\n  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));\n  geometry.setIndex(indices);\n  geometry.computeVertexNormals();\n  return geometry;\n}\n\nfunction makeTerrain(cx: number, cz: number, segments: number): THREE.BufferGeometry {
   const geometry = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, segments, segments);
   geometry.rotateX(-Math.PI / 2);
   const positions = geometry.attributes.position as THREE.BufferAttribute;
@@ -125,7 +127,7 @@ function makeChunk(cx: number, cz: number, distance: number): Chunk {
   group.add(makeForest(cx, cz, treeSpacing));
   group.position.set(cx * CHUNK_SIZE, 0, cz * CHUNK_SIZE);
   group.name = `chunk-${cx}-${cz}-lod${segments}`;
-  return { group, terrain, key: `${cx},${cz}` };
+  return { group, terrain, skirt, lod: segments, key: `${cx},${cz}` };
 }
 
 function makeRiver(): THREE.Mesh {
