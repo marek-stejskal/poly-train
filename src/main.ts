@@ -184,9 +184,17 @@ seasonSelect.addEventListener('change', () => {
   season = seasonSelect.value as typeof season;
   applyWorldSettings();
 });
-[treeDensity, viewDistance, generateDistance, lodHigh, lodMedium, lodLow,
-  fogDensityInput, fogHeightInput, cloudDensityInput].forEach(input => {
+[treeDensity, viewDistance, generateDistance, lodHigh, lodMedium, lodLow].forEach(input => {
   input.addEventListener('change', applyWorldSettings);
+});
+[fogDensityInput, fogHeightInput, cloudDensityInput].forEach(input => {
+  input.addEventListener('input', () => {
+    fogDensity = Number(fogDensityInput.value);
+    fogHeight = Number(fogHeightInput.value);
+    cloudGroup.children.forEach((cloud, index) => { cloud.visible = index < Number(cloudDensityInput.value); });
+    updateDebugValues();
+    applyVisibleFog();
+  });
 });
 updateDebugValues();
 timeSlider.addEventListener('input', () => {
