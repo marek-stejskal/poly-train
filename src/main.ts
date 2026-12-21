@@ -41,6 +41,51 @@ sun.shadow.camera.bottom = -140;
 scene.add(sun);
 
 const world = createWorld(scene);
+
+// 3D cloud clusters: each cloud is a group of low-poly icosahedrons.
+const cloudGroup = new THREE.Group();
+const cloudMaterial = new THREE.MeshStandardMaterial({
+  color: '#ffffff', roughness: 1, flatShading: true, transparent: true, opacity: .94
+});
+const cloudGeometry = new THREE.IcosahedronGeometry(1, 1);
+for (let i = 0; i < 18; i++) {
+  const cloud = new THREE.Group();
+  const seed = i * 17.31;
+  const width = 8 + (i % 4) * 2.5;
+  for (let j = 0; j < 5; j++) {
+    const puff = new THREE.Mesh(cloudGeometry, cloudMaterial);
+    puff.position.set((j - 2) * width * .34, Math.sin(seed + j) * 1.4, Math.cos(seed * .7 + j) * 2.5);
+    puff.scale.set(width * (.48 + (j % 2) * .12), 3.2 + (j % 3), 4.5 + (j % 2));
+    cloud.add(puff);
+  }
+  cloud.position.set(Math.sin(seed) * 260, 48 + (i % 4) * 7, Math.cos(seed * .8) * 260);
+  cloud.userData.drift = .7 + (i % 5) * .16;
+  cloudGroup.add(cloud);
+}
+scene.add(cloudGroup);
+
+// Height-adjustable visible fog banks. Their vertical position is measured from the terrain.
+const fogGroup = new THREE.Group();
+const fogMaterial = new THREE.MeshBasicMaterial({
+  color: '#dce8e7', transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide
+});
+const fogGeometry = new THREE.SphereGeometry(1, 12, 8);
+for (let i = 0; i < 12; i++) {
+  const bank = new THREE.Mesh(fogGeometry, fogMaterial);
+  bank.scale.set(34 + (i % 4) * 12, 5 + (i % 3) * 2, 24 + (i % 5) * 8);
+  bank.position.set(Math.sin(i * 8.7) * 150, 0, Math.cos(i * 8.7) * 150);
+  fogGroup.add(bank);
+}
+scene.add(fogGroup);
+let fogDensity = 25;
+let fogHeight = 8;
+function applyVisibleFog(): void {
+  fogMaterial.opacity = fogDensity / 100 * .34;
+  fogGroup.visible = fogDensity > 0;
+  for (const bank of fogGroup.children) {
+    bank.position.y = fogHeight + 3 + Math.sin(bank.position.x * .03) * 1.2;
+  }
+}
 let season: 'spring' | 'summer' | 'autumn' | 'winter' = 'summer';
 let timeOfDay = 14;
 
@@ -56,6 +101,7 @@ function applyAtmosphere(): void {
   scene.background = new THREE.Color(sky);
   const fogRange = Number(document.querySelector<HTMLInputElement>('#view-distance')?.value ?? 3) * 64;
   scene.fog = new THREE.Fog(sky, fogRange * .72, fogRange);
+  applyVisibleFog();
 }
 
 const debugPanel = document.querySelector<HTMLElement>('#debug-panel')!;
@@ -84,6 +130,12 @@ const lodLow = document.querySelector<HTMLInputElement>('#lod-low')!;
 const lodHighValue = document.querySelector<HTMLElement>('#lod-high-value')!;
 const lodMediumValue = document.querySelector<HTMLElement>('#lod-medium-value')!;
 const lodLowValue = document.querySelector<HTMLElement>('#lod-low-value')!;
+const fogDensityInput = document.querySelector<HTMLInputElement>('#fog-density')!;
+const fogDensityValue = document.querySelector<HTMLElement>('#fog-density-value')!;
+const fogHeightInput = document.querySelector<HTMLInputElement>('#fog-height')!;
+const fogHeightValue = document.querySelector<HTMLElement>('#fog-height-value')!;
+const cloudDensityInput = document.querySelector<HTMLInputElement>('#cloud-density')!;
+const cloudDensityValue = document.querySelector<HTMLElement>('#cloud-density-value')!;
 function updateDebugValues(): void {
   treeDensityValue.textContent = `${treeDensity.value} %`;
   viewDistanceValue.textContent = `${viewDistance.value} chunků`;
@@ -91,6 +143,9 @@ function updateDebugValues(): void {
   lodHighValue.textContent = `${lodHigh.value} chunků`;
   lodMediumValue.textContent = `${lodMedium.value} chunků`;
   lodLowValue.textContent = `${lodLow.value} chunků`;
+  fogDensityValue.textContent = `${fogDensityInput.value} %`;
+  fogHeightValue.textContent = `${fogHeightInput.value} m`;
+  cloudDensityValue.textContent = `${cloudDensityInput.value} / 18`;
 }
 function applyWorldSettings(): void {
   const generate = Number(generateDistance.value);
@@ -117,6 +172,11 @@ function applyWorldSettings(): void {
   camera.updateProjectionMatrix();
   scene.fog = new THREE.Fog(scene.background as THREE.Color, range * .72, range);
   updateDebugValues();
+  fogDensity = Number(fogDensityInput.value);
+  fogHeight = Number(fogHeightInput.value);
+  fogGroup.visible = fogDensity > 0;
+  fogGroup.scale.setScalar(Number(cloudDensityInput.value) / 18);
+  applyVisibleFog();
   applyAtmosphere();
 }
 biomeSelect.addEventListener('change', applyWorldSettings);
@@ -124,7 +184,8 @@ seasonSelect.addEventListener('change', () => {
   season = seasonSelect.value as typeof season;
   applyWorldSettings();
 });
-[treeDensity, viewDistance, generateDistance, lodHigh, lodMedium, lodLow].forEach(input => {
+[treeDensity, viewDistance, generateDistance, lodHigh, lodMedium, lodLow,
+  fogDensityInput, fogHeightInput, cloudDensityInput].forEach(input => {
   input.addEventListener('change', applyWorldSettings);
 });
 updateDebugValues();
@@ -135,12 +196,22 @@ timeSlider.addEventListener('input', () => {
 });
 applyAtmosphere();
 const clock = new THREE.Clock();
+const trainAccelerate = document.querySelector<HTMLButtonElement>('#train-accelerate')!;
+const trainStop = document.querySelector<HTMLButtonElement>('#train-stop')!;
+const trainSpeedValue = document.querySelector<HTMLElement>('#train-speed-value')!;
+trainAccelerate.addEventListener('click', () => world.setTrainSpeed(24));
+trainStop.addEventListener('click', () => world.setTrainSpeed(0));
 
 function animate(): void {
   requestAnimationFrame(animate);
-  clock.getDelta();
+  const delta = Math.min(clock.getDelta(), .05);
   controls.update();
-  world.update(camera.position);
+  world.update(camera.position, delta);
+  trainSpeedValue.textContent = `${world.getTrainSpeed().toFixed(1)} km/h`;
+  for (const cloud of cloudGroup.children) {
+    cloud.position.x += Number(cloud.userData.drift) * delta;
+    if (cloud.position.x > 320) cloud.position.x = -320;
+  }
   renderer.render(scene, camera);
 }
 animate();
