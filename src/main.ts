@@ -215,7 +215,7 @@ function animate(): void {
   const delta = Math.min(clock.getDelta(), .05);
   controls.update();
   world.update(camera.position, delta);
-  trainSpeedValue.textContent = `${world.getTrainSpeed().toFixed(1)} km/h`;
+  trainSpeedValue.textContent = `${world.getTrainSpeed().toFixed(1)} u/s`;
   for (const cloud of cloudGroup.children) {
     cloud.position.x += Number(cloud.userData.drift) * delta;
     if (cloud.position.x > 320) cloud.position.x = -320;
