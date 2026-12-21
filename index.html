@@ -26,6 +26,7 @@
           <button class="active" data-tab="terrain">TERÉN</button>
           <button data-tab="world">WORLD</button>
           <button data-tab="atmosphere">ATMOS</button>
+          <button data-tab="camera">CAM</button>
           <button data-tab="performance">PERF</button>
         </nav>
         <section class="debug-content active" data-panel="terrain">
@@ -66,7 +67,17 @@
           <div class="range-labels"><span>U země</span><span>80 m</span></div>
           <label for="cloud-density">Počet 3D mraků <output id="cloud-density-value">18 / 18</output></label>
           <input id="cloud-density" type="range" min="0" max="18" step="1" value="18">
-          <p>Mraky jsou složené z prostorových low-poly objektů a pomalu se pohybují. Mlha je tvořená průsvitnými 3D vrstvami nad terénem.</p>
+          <label for="weather-type">Srážky</label>
+          <select id="weather-type"><option value="clear">Bez srážek</option><option value="rain">Déšť</option><option value="snow">Sníh</option><option value="storm">Bouřka</option></select>
+          <label for="wind-strength">Síla větru <output id="wind-strength-value">25 %</output></label>
+          <input id="wind-strength" type="range" min="0" max="100" step="1" value="25">
+          <p>Déšť a sníh tvoří prostorové částice. Bouřka přidává světelné záblesky. Vítr ovlivňuje směr a rychlost pohybu srážek i mraků.</p>
+        </section>
+        <section class="debug-content" data-panel="camera">
+          <label for="camera-type">Typ kamery</label>
+          <select id="camera-type"><option value="third-person" selected>3rd person</option><option value="free">Free camera</option><option value="cockpit">Cockpit</option><option value="top">Top</option><option value="top-isometric">Top isometric</option></select>
+          <label class="toggle-label" for="camera-follow"><span>Follow vlak</span><input id="camera-follow" type="checkbox" checked></label>
+          <p>Follow drží kameru poblíž lokomotivy. Ve Free režimu můžeš kamerou volně manipulovat; vypnutím Follow se kamera od vlaku odpojí.</p>
         </section>
         <section class="debug-content" data-panel="performance">
           <label for="generate-distance">Generate chunk distance <output id="generate-distance-value">4 chunků</output></label>

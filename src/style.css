@@ -60,3 +60,6 @@ canvas { display: block; width: 100%; height: 100%; }
 .train-buttons button { flex:1; border:0; border-radius:5px; padding:10px 7px; background:#315b48; color:#fff; font:9px 'DM Mono',monospace; cursor:pointer; }
 .train-buttons button:last-child { background:#7b5548; }
 @media(max-width:600px) { #train-controls { left:12px; bottom:58px; width:220px; } }
+
+.debug-content .toggle-label { align-items:center; margin-top:14px; padding:10px 0; border-top:1px solid #dce4d9; }
+.toggle-label input { width:17px; height:17px; accent-color:#52795c; }
