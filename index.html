@@ -1,107 +1,92 @@
 <!doctype html>
-<html lang="cs"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#c7e1d4"><meta name="description" content="Poly Train – streamovaný low-poly železniční svět.">
-<title>Poly Train · Alpha 0.5</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c7e1d4;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#23372e}canvas{display:block}
-#hud{position:fixed;z-index:2;top:22px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
-.brand{display:flex;align-items:center;gap:12px;background:#f4f3e8d9;padding:10px 16px 10px 10px;border:1px solid #ffffffaa;border-radius:12px;box-shadow:0 5px 25px #344c3a18}.mark{width:38px;height:38px;border-radius:9px;background:#315b48;color:#f1e9d4;display:grid;place-items:center;font-weight:900;font-size:21px}.brand strong{display:block;letter-spacing:.14em;font-size:13px}.brand small{display:block;font-size:9px;letter-spacing:.15em;color:#728277;margin-top:3px}
-.status{background:#f4f3e8d9;border:1px solid #ffffffaa;border-radius:30px;padding:10px 15px;font-size:10px;letter-spacing:.12em;color:#526a59}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#79a66d;margin-right:8px;box-shadow:0 0 0 3px #79a66d22}
-#help{position:fixed;z-index:2;bottom:22px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#f4f3e8df;border:1px solid #ffffffaa;border-radius:10px;padding:12px 18px;font-size:10px;color:#617166;box-shadow:0 5px 25px #344c3a18}#help b{font-size:9px;letter-spacing:.1em;color:#304c3b;margin:0 5px 0 12px}#help b:first-child{margin-left:0}
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:#c7e1d4;color:#315b48;letter-spacing:.15em;font-size:12px;z-index:5;transition:opacity .5s}#loading.hide{opacity:0;pointer-events:none}
-#debug-toggle{position:fixed;z-index:5;right:24px;bottom:22px;border:1px solid #ffffff99;border-radius:7px;padding:10px 13px;background:#243c32e8;color:#f3f2e8;font:10px ui-monospace,monospace;letter-spacing:.08em;cursor:pointer}
-#debug-panel{position:fixed;z-index:4;top:82px;right:24px;width:290px;max-height:calc(100vh - 110px);overflow-y:auto;border:1px solid #ffffffa8;border-radius:12px;background:#f3f5edee;color:#263b30;box-shadow:0 12px 40px #1c33252b;backdrop-filter:blur(16px);transition:opacity .2s,transform .2s}
-#debug-panel.collapsed{opacity:0;transform:translateY(8px) scale(.98);pointer-events:none}
-.debug-header{display:flex;justify-content:space-between;align-items:center;padding:17px 18px 14px;border-bottom:1px solid #dce4d9}.debug-header strong,.debug-header small{display:block;font-family:ui-monospace,monospace}.debug-header strong{font-size:11px;letter-spacing:.13em}.debug-header small{margin-top:4px;font-size:8px;letter-spacing:.1em;color:#829085}.debug-header>span{padding:5px 7px;border-radius:4px;background:#dfe9db;color:#54735a;font:8px ui-monospace,monospace}
-.debug-tabs{display:flex;padding:8px 10px 0;gap:5px}.debug-tabs button{flex:1;border:0;border-radius:5px;padding:10px 6px;background:transparent;color:#7a897d;font:9px ui-monospace,monospace;cursor:pointer}.debug-tabs button.active{background:#dfe9db;color:#294d3f}
-.debug-content{display:none;padding:17px 18px 15px}.debug-content.active{display:block}.debug-content label{display:flex;justify-content:space-between;margin:0 0 9px;font-size:11px;font-weight:700}.debug-content select{width:100%;padding:10px;border:1px solid #d6dfd3;border-radius:6px;background:#fffefa;color:#334b3d;font:11px system-ui,sans-serif}.debug-content p{margin:11px 0 0;color:#849087;font-size:9px;line-height:1.55}.debug-content input[type=range]{width:100%;accent-color:#52795c}.range-labels{display:flex;justify-content:space-between;margin-top:-3px;margin-bottom:18px;color:#929d94;font:8px ui-monospace,monospace}.debug-footer{padding:10px 18px;border-top:1px solid #dce4d9;color:#8a978d;font:8px ui-monospace,monospace}
-@media(max-width:600px){#debug-panel{top:68px;right:12px;width:min(290px,calc(100vw - 24px))}#debug-toggle{right:12px;bottom:58px}}
-@media(max-width:600px){#hud{top:12px;left:12px;right:12px}.status{font-size:8px;padding:8px}#help{bottom:12px;font-size:8px;padding:10px 12px}#help b{font-size:8px}}
-</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
-</head><body>
-<div id="hud"><div class="brand"><div class="mark">P</div><div><strong>POLY TRAIN</strong><small>PROCEDURAL WORLD / ALPHA 0.6</small></div></div><div class="status"><span class="dot"></span>SVĚT SE STREAMUJE</div></div>
-<div id="help"><b>LEVÉ TLAČÍTKO</b> otočení <b>KOLEČKO</b> přiblížení <b>PRAVÉ TLAČÍTKO</b> posun</div><div id="loading">NAČÍTÁM OKOLNÍ KRAJINU…</div>
-<button id="debug-toggle" aria-label="Přepnout debug menu">⚙ DEBUG</button>
-<aside id="debug-panel">
-<header class="debug-header"><div><strong>WORLD DEBUG</strong><small>SIMULATION CONTROLS</small></div><span>ALPHA 0.6</span></header>
-<nav class="debug-tabs"><button class="active" data-tab="terrain">TERÉN</button><button data-tab="atmosphere">ATMOSFÉRA</button><button data-tab="performance">PERFORMANCE</button></nav>
-<section class="debug-content active" data-panel="terrain">
-<label for="biome-select">Biom krajiny</label>
-<select id="biome-select"><option value="auto">Automaticky podle světa</option><option value="meadow">Louka</option><option value="woodland">Listnatý les</option><option value="pine">Jehličnatý les</option><option value="highland">Vysočina</option></select>
-<label for="tree-density">Hustota stromů <output id="tree-density-value">100 %</output></label><input id="tree-density" type="range" min="0" max="200" step="5" value="100"><div class="range-labels"><span>0 %</span><span>100 %</span><span>200 %</span></div>
-<label for="view-distance">View distance <output id="view-distance-value">3 chunků</output></label><input id="view-distance" type="range" min="1" max="12" step="1" value="3">
-<p>Určuje vzdálenost zobrazení chunků. Hustota 100 % odpovídá výchozímu rozmístění stromů.</p></section>
-<section class="debug-content" data-panel="atmosphere">
-<label for="time-slider">Denní doba <output id="time-value">14:00</output></label>
-<input id="time-slider" type="range" min="0" max="23.99" step=".25" value="14"><div class="range-labels"><span>00:00</span><span>12:00</span><span>24:00</span></div>
-<label for="season-select">Roční období</label>
-<select id="season-select"><option value="spring">Jaro</option><option value="summer" selected>Léto</option><option value="autumn">Podzim</option><option value="winter">Zima</option></select>
-<p>Čas upravuje slunce a oblohu. Období mění barevnost krajiny.</p></section>
-<section class="debug-content" data-panel="performance">
-<label for="generate-distance">Generate chunk distance <output id="generate-distance-value">4 chunků</output></label><input id="generate-distance" type="range" min="1" max="12" step="1" value="4">
-<label for="lod-high">High LOD distance <output id="lod-high-value">1 chunk</output></label><input id="lod-high" type="range" min="0" max="8" step="1" value="1">
-<label for="lod-medium">Medium LOD distance <output id="lod-medium-value">2 chunky</output></label><input id="lod-medium" type="range" min="1" max="10" step="1" value="2">
-<label for="lod-low">Low LOD distance <output id="lod-low-value">4 chunky</output></label><input id="lod-low" type="range" min="1" max="12" step="1" value="4">
-<p>High používá 32, Medium 16 a Low 8 segmentů. Generate distance přednačítá okolní chunky. Všechny vzdálenosti jsou v chunkech.</p>
-</section>
-<footer class="debug-footer">Změny se projeví okamžitě</footer></aside>
-<script type="module">
-import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-
-const SIZE=64;
-let activeBiome='auto',activeSeason='summer';
-let treeDensity=1,viewDistance=3,generateDistance=4,highLodDistance=1,mediumLodDistance=2,lowLodDistance=4;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#c7e1d4');scene.fog=new THREE.Fog('#c7e1d4',145,390);
-const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,900);camera.position.set(78,66,92);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2,0);controls.enableDamping=true;controls.dampingFactor=.055;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=18;controls.maxDistance=260;
-scene.add(new THREE.HemisphereLight('#f0f7e9','#65765e',2));const sun=new THREE.DirectionalLight('#fff1d2',2.7);sun.position.set(-65,110,55);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-140;sun.shadow.camera.right=140;sun.shadow.camera.top=140;sun.shadow.camera.bottom=-140;scene.add(sun);
-
-function hash(x,z){const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)}
-function smooth(t){return t*t*(3-2*t)}
-function noise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=smooth(x-ix),fz=smooth(z-iz),a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,fx),THREE.MathUtils.lerp(c,d,fx),fz)}
-function terrainHeight(x,z){const broad=(noise(x*.012,z*.012)-.5)*12,detail=(noise(x*.045+30,z*.045-10)-.5)*3,valley=Math.abs(z-Math.sin(x*.018)*17),cut=Math.max(0,1-valley/11)*2.5;return broad+detail-cut}
-function biomeAt(x,z,y=terrainHeight(x,z)){if(activeBiome!=='auto')return activeBiome;if(y>6.5)return 'highland';const climate=noise(x*.0028+83,z*.0028-41);if(climate<.34)return 'meadow';if(climate>.68)return 'pine';return 'woodland'}
-function biomeColor(x,z,y,slope){if(slope>1.15)return new THREE.Color('#8d9285');const b=biomeAt(x,z,y),base=new THREE.Color(b==='meadow'?'#a6b887':b==='pine'?'#718b70':b==='highland'?'#b5b39d':'#91ad82'),tint=new THREE.Color(activeSeason==='spring'?'#b9c99a':activeSeason==='autumn'?'#d8a56e':activeSeason==='winter'?'#dce4e0':'#ffffff');return base.multiply(tint)}
-
-const trunkGeo=new THREE.CylinderGeometry(.13,.2,1.8,5),crownGeo=new THREE.ConeGeometry(1.05,2.8,5);
-const trunkMat=new THREE.MeshStandardMaterial({color:'#765b43',flatShading:true}),crownMat=new THREE.MeshStandardMaterial({color:'#fff',flatShading:true});
-const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true});
-const skirtMat=new THREE.MeshStandardMaterial({color:'#91ad82',roughness:1,side:THREE.DoubleSide});
-const treeColors=['#456b4e','#527b57','#64865c'].map(c=>new THREE.Color(c));
-
-function makeSkirt(pos,segments){const verts=[],indices=[],edges=[];for(let i=0;i<=segments;i++)edges.push([i,segments*(segments+1)+i,i*(segments+1),i*(segments+1)+segments]);for(let edge=0;edge<4;edge++){for(let i=0;i<=segments;i++){const id=edges[i][edge],x=pos.getX(id),y=pos.getY(id),z=pos.getZ(id);verts.push(x,y,z,x,y-8,z)}const base=edge*(segments+1)*2;for(let i=0;i<segments;i++){const a=base+i*2,b=a+2;indices.push(a,b,a+1,b,b+1,a+1)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();return g}
-function makeTerrain(cx,cz,segments){const g=new THREE.PlaneGeometry(SIZE,SIZE,segments,segments);g.rotateX(-Math.PI/2);const p=g.attributes.position,colors=[],c=new THREE.Color();for(let i=0;i<p.count;i++){const x=p.getX(i)+cx*SIZE,z=p.getZ(i)+cz*SIZE,y=terrainHeight(x,z);p.setY(i,y);const slope=Math.abs(y-terrainHeight(x+1,z))+Math.abs(y-terrainHeight(x,z+1));c.copy(biomeColor(x,z,y,slope));const v=.92+hash(Math.floor(x/3),Math.floor(z/3))*.13;colors.push(c.r*v,c.g*v,c.b*v)}g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();return g}
-function makeForest(cx,cz,spacing){const group=new THREE.Group(),trunks=[],crowns=[],colors=[],dummy=new THREE.Object3D();for(let lx=-28;lx<32;lx+=spacing)for(let lz=-28;lz<32;lz+=spacing){const wx=cx*SIZE+lx,wz=cz*SIZE+lz,jx=lx+(hash(wx,wz)-.5)*3.5,jz=lz+(hash(wz+71,wx-19)-.5)*3.5,worldX=cx*SIZE+jx,worldZ=cz*SIZE+jz,riverDist=Math.abs(worldZ-Math.sin(worldX*.018)*17);if(riverDist<9||Math.abs(worldZ)<5)continue;const y=terrainHeight(worldX,worldZ),biome=biomeAt(worldX,worldZ,y),density=biome==='meadow'?.82:biome==='highland'?.9:biome==='pine'?.12:.3;if(hash(wx+8,wz-4)<1-(1-density)*treeDensity)continue;const scale=(biome==='pine'?1.05:.75)+hash(wx-4,wz+3)*.55;dummy.position.set(jx,y+.9*scale,jz);dummy.rotation.set(0,hash(wx,wz+9)*Math.PI*2,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.push(dummy.matrix.clone());dummy.position.y=y+2.2*scale;dummy.scale.set(1,1,1);dummy.updateMatrix();crowns.push(dummy.matrix.clone());const offset=biome==='pine'?1:biome==='woodland'?0:2,tint=new THREE.Color(activeSeason==='spring'?'#b8d2a0':activeSeason==='autumn'?'#d38b4e':activeSeason==='winter'?'#c7d1d0':'#ffffff');colors.push(treeColors[(offset+Math.floor(hash(wx*2,wz*2)*3))%3].clone().multiply(tint))}if(!trunks.length)return group;const tm=new THREE.InstancedMesh(trunkGeo,trunkMat,trunks.length),cm=new THREE.InstancedMesh(crownGeo,crownMat,crowns.length);trunks.forEach((m,i)=>tm.setMatrixAt(i,m));crowns.forEach((m,i)=>{cm.setMatrixAt(i,m);cm.setColorAt(i,colors[i])});tm.castShadow=true;cm.castShadow=true;group.add(tm,cm);return group}
-function makeChunk(cx,cz,distance){const segments=distance<=highLodDistance?32:distance<=mediumLodDistance?16:8,spacing=distance<=1?5:distance<=2?9:16,group=new THREE.Group(),terrain=makeTerrain(cx,cz,segments),skirt=makeSkirt(terrain.attributes.position,segments);group.add(new THREE.Mesh(skirt,skirtMat));const surface=new THREE.Mesh(terrain,terrainMat);surface.receiveShadow=distance<=2;group.add(surface);group.add(makeForest(cx,cz,spacing));group.position.set(cx*SIZE,0,cz*SIZE);group.name='chunk-'+cx+'-'+cz+'-lod'+segments;return {group,terrain,skirt,lod:segments,key:cx+','+cz}}
-function disposeChunk(chunk){scene.remove(chunk.group);chunk.terrain.dispose();chunk.skirt.dispose();chunk.group.traverse(o=>{if(o.isInstancedMesh)o.dispose()})}
-
-const chunks=new Map();let pending=[],centerX=NaN,centerZ=NaN;
-function updateWorld(position){const nx=Math.floor(position.x/SIZE),nz=Math.floor(position.z/SIZE);if(nx!==centerX||nz!==centerZ){centerX=nx;centerZ=nz;const wanted=new Set();pending=[];for(let x=nx-generateDistance;x<=nx+generateDistance;x++)for(let z=nz-generateDistance;z<=nz+generateDistance;z++){const key=x+','+z;wanted.add(key);const distance=Math.max(Math.abs(x-nx),Math.abs(z-nz)),lod=distance<=highLodDistance?32:distance<=mediumLodDistance?16:8,old=chunks.get(key);if(old&&old.lod!==lod){disposeChunk(old);chunks.delete(key)}if(!chunks.has(key))pending.push({x,z,distance,key})}pending.sort((a,b)=>a.distance-b.distance);for(const [key,chunk] of chunks)if(!wanted.has(key)){disposeChunk(chunk);chunks.delete(key)}}for(let i=0;i<2&&pending.length;i++){const item=pending.shift();if(chunks.has(item.key))continue;const chunk=makeChunk(item.x,item.z,item.distance);chunk.group.visible=item.distance<=Math.min(viewDistance,lowLodDistance);chunks.set(item.key,chunk);scene.add(chunk.group)}for(const chunk of chunks.values()){const [x,z]=chunk.key.split(',').map(Number),distance=Math.max(Math.abs(x-nx),Math.abs(z-nz));chunk.group.visible=distance<=Math.min(viewDistance,lowLodDistance)}}
-function rebuildWorld(){activeBiome=document.querySelector('#biome-select').value;activeSeason=document.querySelector('#season-select').value;treeDensity=Number(document.querySelector('#tree-density').value)/100;viewDistance=Number(document.querySelector('#view-distance').value);generateDistance=Number(document.querySelector('#generate-distance').value);highLodDistance=Math.min(Number(document.querySelector('#lod-high').value),generateDistance);mediumLodDistance=Math.max(highLodDistance,Math.min(Number(document.querySelector('#lod-medium').value),generateDistance));lowLodDistance=Math.max(mediumLodDistance,Math.min(Number(document.querySelector('#lod-low').value),generateDistance));document.querySelector('#lod-high').value=highLodDistance;document.querySelector('#lod-medium').value=mediumLodDistance;document.querySelector('#lod-low').value=lowLodDistance;document.querySelector('#view-distance').max=generateDistance;viewDistance=Math.min(viewDistance,generateDistance);document.querySelector('#view-distance').value=viewDistance;document.querySelector('#tree-density-value').textContent=Math.round(treeDensity*100)+' %';document.querySelector('#view-distance-value').textContent=viewDistance+' chunků';document.querySelector('#generate-distance-value').textContent=generateDistance+' chunků';document.querySelector('#lod-high-value').textContent=highLodDistance+' chunků';document.querySelector('#lod-medium-value').textContent=mediumLodDistance+' chunků';document.querySelector('#lod-low-value').textContent=lowLodDistance+' chunků';camera.far=Math.max(900,viewDistance*SIZE+100);camera.updateProjectionMatrix();for(const chunk of chunks.values())disposeChunk(chunk);chunks.clear();pending=[];centerX=NaN;centerZ=NaN;}
-
-const riverPoints=[];for(let x=-900;x<=900;x+=8){const z=Math.sin(x*.018)*17;riverPoints.push(new THREE.Vector3(x,terrainHeight(x,z)+.12,z))}scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(riverPoints),500,2.1,7,false),new THREE.MeshStandardMaterial({color:'#77b9c0',roughness:.28,metalness:.08,flatShading:true})));
-const railway=new THREE.Group(),railMat=new THREE.MeshStandardMaterial({color:'#555b59',metalness:.65,roughness:.42}),woodMat=new THREE.MeshStandardMaterial({color:'#604d3b',roughness:1});
-for(const z of [-1.05,1.05]){const points=[];for(let x=-600;x<=600;x+=4)points.push(new THREE.Vector3(x,terrainHeight(x,0)+.24,z));const curve=new THREE.CatmullRomCurve3(points),rail=new THREE.Mesh(new THREE.TubeGeometry(curve,600,.09,6,false),railMat);rail.castShadow=true;railway.add(rail)}
-const sleeperGeo=new THREE.BoxGeometry(1.05,.16,3.2),sleepers=new THREE.InstancedMesh(sleeperGeo,woodMat,544),dummy=new THREE.Object3D();let sleeperIndex=0;
-for(let x=-598;x<=598;x+=2.2){const h=terrainHeight(x,0),slope=Math.atan2(terrainHeight(x+1,0)-terrainHeight(x-1,0),2);dummy.position.set(x,h+.08,0);dummy.rotation.set(0,0,slope);dummy.updateMatrix();sleepers.setMatrixAt(sleeperIndex++,dummy.matrix)}
-sleepers.count=sleeperIndex;sleepers.instanceMatrix.needsUpdate=true;railway.add(sleepers);scene.add(railway);
-const train=new THREE.Group(),green=new THREE.MeshStandardMaterial({color:'#315b48',roughness:.72,flatShading:true}),dark=new THREE.MeshStandardMaterial({color:'#293a35',roughness:.65}),brass=new THREE.MeshStandardMaterial({color:'#c4a66a',metalness:.5,roughness:.4}),glass=new THREE.MeshStandardMaterial({color:'#a8d1d0',metalness:.15,roughness:.2});function part(g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;train.add(o)}part(new THREE.BoxGeometry(7,2.2,2.7),green,0,2.05,0);part(new THREE.BoxGeometry(2.5,2.3,2.55),green,-1.6,3.9,0);part(new THREE.BoxGeometry(.08,1.1,1.7),glass,-.31,4.1,0);part(new THREE.CylinderGeometry(.22,.3,1.1,7),dark,2.3,3.7,0);part(new THREE.BoxGeometry(.35,.45,2.9),brass,3.55,1.55,0);for(const x of [-2.2,2.2])for(const z of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.22,12),dark);w.rotation.x=Math.PI/2;w.position.set(x,.95,z);w.castShadow=true;train.add(w)}train.position.set(-5,terrainHeight(-5,0)+.35,0);scene.add(train);
-
-
-let timeOfDay=14;
-function applyAtmosphere(){const daylight=Math.max(0,Math.sin((timeOfDay-6)/12*Math.PI)),angle=(timeOfDay-6)/24*Math.PI*2;sun.position.set(Math.cos(angle)*90,18+daylight*105,Math.sin(angle)*75);sun.intensity=.18+daylight*2.7;sun.color.set(timeOfDay<7||timeOfDay>18?'#f0a36d':'#fff1d2');const sky=timeOfDay<6||timeOfDay>19?'#26384b':timeOfDay<8||timeOfDay>17?'#d9b49a':activeSeason==='winter'?'#cbd8df':'#c7e1d4';scene.background=new THREE.Color(sky);const fogRange=viewDistance*SIZE;scene.fog=new THREE.Fog(sky,fogRange*.72,fogRange)}
-document.querySelector('#debug-toggle').addEventListener('click',()=>document.querySelector('#debug-panel').classList.toggle('collapsed'));
-document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-tab],[data-panel]').forEach(el=>el.classList.remove('active'));button.classList.add('active');document.querySelector('[data-panel="'+button.dataset.tab+'"]').classList.add('active')}));
-document.querySelector('#biome-select').addEventListener('change',rebuildWorld);
-['#tree-density','#view-distance','#generate-distance','#lod-high','#lod-medium','#lod-low'].forEach(selector=>document.querySelector(selector).addEventListener('change',rebuildWorld));
-document.querySelector('#season-select').addEventListener('change',()=>{rebuildWorld();applyAtmosphere()});
-document.querySelector('#time-slider').addEventListener('input',event=>{timeOfDay=Number(event.target.value);document.querySelector('#time-value').textContent=String(Math.floor(timeOfDay)).padStart(2,'0')+':'+String(Math.round((timeOfDay%1)*60)).padStart(2,'0');applyAtmosphere()});
-applyAtmosphere();
-function animate(){requestAnimationFrame(animate);controls.update();updateWorld(camera.position);renderer.render(scene,camera)}animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
-setTimeout(()=>document.querySelector('#loading').classList.add('hide'),1100);
-</script></body></html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#c7e1d4" />
+    <meta name="description" content="Poly Train – low-poly svět s procedurální krajinou a železnicí." />
+    <title>Poly Train</title>
+      <link rel="stylesheet" href="./src/style.css" />
+    <script type="importmap">
+      {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <div id="hud">
+        <div class="brand"><span class="brand-mark">P</span><div><strong>POLY TRAIN</strong><small>PROCEDURAL WORLD / ALPHA</small></div></div>
+        <div class="world-status"><span class="status-dot"></span> SVĚT SE STREAMUJE</div>
+      </div>
+      <div id="help"><span>LEVÉ TLAČÍTKO</span> otočení <i></i><span>KOLEČKO</span> přiblížení <i></i><span>PRAVÉ TLAČÍTKO</span> posun</div>
+      <div id="crosshair"></div>
+      <div id="train-controls">
+        <div class="train-heading"><strong>OVLÁDÁNÍ VLAKU</strong><span id="train-speed-value">0.0 u/s</span></div>
+        <div class="train-buttons"><button id="train-accelerate">▶ ZRYCHLIT</button><button id="train-stop">■ ZASTAVIT</button></div>
+      </div>
+      <button id="debug-toggle" aria-label="Přepnout debug menu">⚙ DEBUG</button>
+      <aside id="debug-panel">
+        <header class="debug-header"><div><strong>WORLD DEBUG</strong><small>SIMULATION CONTROLS</small></div><span>ALPHA</span></header>
+        <nav class="debug-tabs">
+          <button class="active" data-tab="terrain">TERÉN</button>
+          <button data-tab="world">WORLD</button>
+          <button data-tab="atmosphere">ATMOS</button>
+          <button data-tab="performance">PERF</button>
+        </nav>
+        <section class="debug-content active" data-panel="terrain">
+          <label for="biome-select">Biom krajiny</label>
+          <select id="biome-select">
+            <option value="auto">Automaticky podle světa</option>
+            <option value="meadow">Louka</option>
+            <option value="woodland">Listnatý les</option>
+            <option value="pine">Jehličnatý les</option>
+            <option value="highland">Vysočina</option>
+          </select>
+          <p>Vyber biom, který se použije pro nově generované chunky. Automatický režim vybírá biom podle výšky a klimatu.</p>
+        </section>
+        <section class="debug-content" data-panel="world">
+          <label for="tree-density">Hustota stromů <output id="tree-density-value">100 %</output></label>
+          <input id="tree-density" type="range" min="0" max="200" step="5" value="100">
+          <div class="range-labels"><span>0 %</span><span>100 %</span><span>200 %</span></div>
+          <label for="view-distance">View distance <output id="view-distance-value">3 chunky</output></label>
+          <input id="view-distance" type="range" min="1" max="12" step="1" value="3">
+          <p>Určuje, kolik chunků kolem kamery se vykreslí. Hustota stromů ovlivňuje počet stromů při generování chunků.</p>
+        </section>
+        <section class="debug-content" data-panel="atmosphere">
+          <label for="time-slider">Denní doba <output id="time-value">14:00</output></label>
+          <input id="time-slider" type="range" min="0" max="23.99" step=".25" value="14">
+          <div class="range-labels"><span>00:00</span><span>12:00</span><span>24:00</span></div>
+          <label for="season-select">Roční období</label>
+          <select id="season-select">
+            <option value="spring">Jaro</option>
+            <option value="summer" selected>Léto</option>
+            <option value="autumn">Podzim</option>
+            <option value="winter">Zima</option>
+          </select>
+          <label for="fog-density">Hustota mlhy <output id="fog-density-value">25 %</output></label>
+          <input id="fog-density" type="range" min="0" max="100" step="1" value="25">
+          <div class="range-labels"><span>Bez mlhy</span><span>Hustá</span></div>
+          <label for="fog-height">Výška mlhy od země <output id="fog-height-value">8 m</output></label>
+          <input id="fog-height" type="range" min="0" max="80" step="1" value="8">
+          <div class="range-labels"><span>U země</span><span>80 m</span></div>
+          <label for="cloud-density">Počet 3D mraků <output id="cloud-density-value">18 / 18</output></label>
+          <input id="cloud-density" type="range" min="0" max="18" step="1" value="18">
+          <p>Mraky jsou složené z prostorových low-poly objektů a pomalu se pohybují. Mlha je tvořená průsvitnými 3D vrstvami nad terénem.</p>
+        </section>
+        <section class="debug-content" data-panel="performance">
+          <label for="generate-distance">Generate chunk distance <output id="generate-distance-value">4 chunků</output></label>
+          <input id="generate-distance" type="range" min="1" max="12" step="1" value="4">
+          <label for="lod-high">High LOD distance <output id="lod-high-value">1 chunk</output></label>
+          <input id="lod-high" type="range" min="0" max="8" step="1" value="1">
+          <label for="lod-medium">Medium LOD distance <output id="lod-medium-value">2 chunky</output></label>
+          <input id="lod-medium" type="range" min="1" max="10" step="1" value="2">
+          <label for="lod-low">Low LOD distance <output id="lod-low-value">4 chunky</output></label>
+          <input id="lod-low" type="range" min="1" max="12" step="1" value="4">
+          <p>Vzdálenosti LOD jsou v chunkech. High používá 32, Medium 16 a Low 8 segmentů. Generate distance přednačítá okolní chunky.</p>
+        </section>
+        <footer class="debug-footer">Změny se projeví okamžitě</footer>
+      </aside>
+      <div id="loading">Načítám okolní krajinu…</div>
+    </div>
+    <script type="module" src="./runtime-loader.js"></script>
+  </body>
+</html>
