@@ -55,9 +55,9 @@ type Biome = 'meadow' | 'woodland' | 'pine' | 'highland';
 
 function biomeAt(x: number, z: number, height = terrainHeight(x, z)): Biome {
   if (activeSettings.biome !== 'auto') return activeSettings.biome;
-  if (height > 6.5) return 'highland';
+  if (height > 4.5) return 'highland';
   const climate = noise(x * .0028 + 83, z * .0028 - 41);
-  if (climate < .34) return 'meadow';
+  if (climate < .30) return 'meadow';
   if (climate > .68) return 'pine';
   return 'woodland';
 }
@@ -150,7 +150,7 @@ function makeForest(cx: number, cz: number, spacing: number): THREE.Group {
 
       const y = terrainHeight(worldX, worldZ);
       const biome = biomeAt(worldX, worldZ, y);
-      const density = biome === 'meadow' ? .82 : biome === 'highland' ? .9 : biome === 'pine' ? .12 : .3;
+      const density = biome === 'meadow' ? .04 : biome === 'highland' ? .10 : biome === 'pine' ? .72 : .42;
       if (hash(wx + 8, wz - 4) < 1 - (1 - density) * activeSettings.treeDensity) continue;
       const scale = (biome === 'pine' ? 1.05 : .75) + hash(wx - 4, wz + 3) * .55;
       dummy.position.set(jx, y + .9 * scale, jz);
