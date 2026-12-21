@@ -15,6 +15,10 @@
       </div>
       <div id="help"><span>LEVÉ TLAČÍTKO</span> otočení <i></i><span>KOLEČKO</span> přiblížení <i></i><span>PRAVÉ TLAČÍTKO</span> posun</div>
       <div id="crosshair"></div>
+      <div id="train-controls">
+        <div class="train-heading"><strong>OVLÁDÁNÍ VLAKU</strong><span id="train-speed-value">0.0 km/h</span></div>
+        <div class="train-buttons"><button id="train-accelerate">▶ ZRYCHLIT</button><button id="train-stop">■ ZASTAVIT</button></div>
+      </div>
       <button id="debug-toggle" aria-label="Přepnout debug menu">⚙ DEBUG</button>
       <aside id="debug-panel">
         <header class="debug-header"><div><strong>WORLD DEBUG</strong><small>SIMULATION CONTROLS</small></div><span>ALPHA</span></header>
@@ -50,7 +54,15 @@
             <option value="autumn">Podzim</option>
             <option value="winter">Zima</option>
           </select>
-          <p>Čas upravuje polohu a barvu slunce i barvu oblohy. Období mění barevnost krajiny.</p>
+          <label for="fog-density">Hustota mlhy <output id="fog-density-value">25 %</output></label>
+          <input id="fog-density" type="range" min="0" max="100" step="1" value="25">
+          <div class="range-labels"><span>Bez mlhy</span><span>Hustá</span></div>
+          <label for="fog-height">Výška mlhy od země <output id="fog-height-value">8 m</output></label>
+          <input id="fog-height" type="range" min="0" max="80" step="1" value="8">
+          <div class="range-labels"><span>U země</span><span>80 m</span></div>
+          <label for="cloud-density">Počet 3D mraků <output id="cloud-density-value">18 / 18</output></label>
+          <input id="cloud-density" type="range" min="0" max="18" step="1" value="18">
+          <p>Mraky jsou složené z prostorových low-poly objektů a pomalu se pohybují. Mlha je tvořená průsvitnými 3D vrstvami nad terénem.</p>
         </section>
         <section class="debug-content" data-panel="performance">
           <label for="generate-distance">Generate chunk distance <output id="generate-distance-value">4 chunků</output></label>
