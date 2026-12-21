@@ -279,10 +279,12 @@ function animate(): void {
     if (!cameraInitialized) { camera.position.copy(desiredCamera); cameraInitialized = true; }
     else if (activeCameraMode !== 'free') camera.position.lerp(desiredCamera, 1 - Math.exp(-4.5 * delta));
     controls.target.lerp(cameraTarget, 1 - Math.exp(-5 * delta));
+    camera.lookAt(controls.target);
   } else if (activeCameraMode !== 'free') {
     desiredCamera.set(78, 66, 92);
     camera.position.lerp(desiredCamera, 1 - Math.exp(-2 * delta));
     controls.target.lerp(new THREE.Vector3(0, 2, 0), 1 - Math.exp(-2 * delta));
+    camera.lookAt(controls.target);
   }
   for (const cloud of cloudGroup.children) {
     cloud.position.x += (Number(cloud.userData.drift) + windStrength * 4) * delta;
@@ -294,7 +296,7 @@ function animate(): void {
     weatherPositions[p] += (windStrength * 13 + (snow ? Math.sin(weatherTime * .8 + i) * 1.1 : 0)) * delta;
     weatherPositions[p + 1] -= (snow ? 4 : 28 + windStrength * 34) * delta;
     weatherPositions[p + 2] += windStrength * 4 * delta;
-    if (weatherPositions[p + 1] < train.y - 8) { weatherPositions[p] = train.x + (Math.random() - .5) * 180; weatherPositions[p + 1] = train.y + 65 + Math.random() * 55; weatherPositions[p + 2] = train.z + (Math.random() - .5) * 180; }
+    if (weatherPositions[p + 1] < train.y - 8) { weatherPositions[p] = (Math.random() - .5) * 180; weatherPositions[p + 1] = train.y + 65 + Math.random() * 55; weatherPositions[p + 2] = (Math.random() - .5) * 180; }
   }
   weatherParticles.position.set(train.x, 0, train.z);
   weatherGeometry.attributes.position.needsUpdate = true;
