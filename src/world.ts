@@ -191,7 +191,8 @@ function makeForest(cx: number, cz: number, spacing: number): THREE.Group {
 function makeChunk(cx: number, cz: number, distance: number): Chunk {
   const segments = distance <= activeSettings.highLodDistance ? 32
     : distance <= activeSettings.mediumLodDistance ? 16 : 8;
-  const treeSpacing = distance <= 1 ? TREE_NEAR : distance <= 2 ? TREE_MID : TREE_FAR;
+  const treeSpacing = distance <= activeSettings.highLodDistance ? TREE_NEAR
+    : distance <= activeSettings.mediumLodDistance ? TREE_MID : TREE_FAR;
   const group = new THREE.Group();
   const terrain = makeTerrain(cx, cz, segments);
   const skirt = makeSkirts(terrain.attributes.position as THREE.BufferAttribute, segments);
@@ -286,8 +287,10 @@ function makeLocomotive(): THREE.Group {
 }
 
 export function createWorld(scene: THREE.Scene): {
-  update: (cameraPosition: THREE.Vector3) => void;
+  update: (cameraPosition: THREE.Vector3, deltaSeconds?: number) => void;
   setSettings: (settings: Partial<WorldSettings>) => void;
+  setTrainSpeed: (speed: number) => void;
+  getTrainSpeed: () => number;
 } {
   const chunks = new Map<string, Chunk>();
   let pending: Array<{ x: number; z: number; distance: number; key: string }> = [];
