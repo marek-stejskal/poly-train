@@ -24,8 +24,9 @@
         <header class="debug-header"><div><strong>WORLD DEBUG</strong><small>SIMULATION CONTROLS</small></div><span>ALPHA</span></header>
         <nav class="debug-tabs">
           <button class="active" data-tab="terrain">TERÉN</button>
-          <button data-tab="atmosphere">ATMOSFÉRA</button>
-          <button data-tab="performance">PERFORMANCE</button>
+          <button data-tab="world">WORLD</button>
+          <button data-tab="atmosphere">ATMOS</button>
+          <button data-tab="performance">PERF</button>
         </nav>
         <section class="debug-content active" data-panel="terrain">
           <label for="biome-select">Biom krajiny</label>
@@ -39,9 +40,15 @@
           <label for="tree-density">Hustota stromů <output id="tree-density-value">100 %</output></label>
           <input id="tree-density" type="range" min="0" max="200" step="5" value="100">
           <div class="range-labels"><span>0 %</span><span>100 %</span><span>200 %</span></div>
-          <label for="view-distance">View distance <output id="view-distance-value">3 chunků</output></label>
+          <p>Vyber biom, který se použije pro nově generované chunky. Automatický režim vybírá biom podle výšky a klimatu.</p>
+        </section>
+        <section class="debug-content" data-panel="world">
+          <label for="tree-density">Hustota stromů <output id="tree-density-value">100 %</output></label>
+          <input id="tree-density" type="range" min="0" max="200" step="5" value="100">
+          <div class="range-labels"><span>0 %</span><span>100 %</span><span>200 %</span></div>
+          <label for="view-distance">View distance <output id="view-distance-value">3 chunky</output></label>
           <input id="view-distance" type="range" min="1" max="12" step="1" value="3">
-          <p>Určuje, jak daleko se zobrazují chunky kolem kamery. Hustota 100 % odpovídá výchozímu rozmístění stromů.</p>
+          <p>Určuje, kolik chunků kolem kamery se vykreslí. Hustota stromů ovlivňuje počet stromů při generování chunků.</p>
         </section>
         <section class="debug-content" data-panel="atmosphere">
           <label for="time-slider">Denní doba <output id="time-value">14:00</output></label>
