@@ -296,9 +296,19 @@ export function createWorld(scene: THREE.Scene): {
 
   scene.add(makeRiver());
   scene.add(makeRailway());
-  scene.add(makeLocomotive());
+  const train = makeLocomotive();
+  scene.add(train);
+  let trainPosition = -5;
+  let targetTrainSpeed = 0;
+  let currentTrainSpeed = 0;
 
-  const update = (cameraPosition: THREE.Vector3): void => {
+  const update = (cameraPosition: THREE.Vector3, deltaSeconds = 1 / 60): void => {
+    currentTrainSpeed = THREE.MathUtils.damp(currentTrainSpeed, targetTrainSpeed, 2.4, deltaSeconds);
+    trainPosition += currentTrainSpeed * deltaSeconds;
+    if (trainPosition > 600) trainPosition = -600;
+    const trainSlope = Math.atan2(terrainHeight(trainPosition + 1, 0) - terrainHeight(trainPosition - 1, 0), 2);
+    train.position.set(trainPosition, terrainHeight(trainPosition, 0) + .35, 0);
+    train.rotation.set(0, 0, trainSlope);
     const nextX = Math.floor(cameraPosition.x / CHUNK_SIZE);
     const nextZ = Math.floor(cameraPosition.z / CHUNK_SIZE);
     if (nextX !== centerX || nextZ !== centerZ) {
@@ -376,5 +386,9 @@ export function createWorld(scene: THREE.Scene): {
     centerZ = Number.NaN;
   };
 
-  return { update, setSettings };
+  const setTrainSpeed = (speed: number): void => {
+    targetTrainSpeed = THREE.MathUtils.clamp(speed, 0, 32);
+  };
+
+  return { update, setSettings, setTrainSpeed, getTrainSpeed: () => currentTrainSpeed };
 }
