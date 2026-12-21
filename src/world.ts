@@ -291,6 +291,7 @@ export function createWorld(scene: THREE.Scene): {
   setSettings: (settings: Partial<WorldSettings>) => void;
   setTrainSpeed: (speed: number) => void;
   getTrainSpeed: () => number;
+  getTrainPosition: () => THREE.Vector3;
 } {
   const chunks = new Map<string, Chunk>();
   let pending: Array<{ x: number; z: number; distance: number; key: string }> = [];
@@ -393,5 +394,5 @@ export function createWorld(scene: THREE.Scene): {
     targetTrainSpeed = THREE.MathUtils.clamp(speed, 0, 32);
   };
 
-  return { update, setSettings, setTrainSpeed, getTrainSpeed: () => currentTrainSpeed };
+  return { update, setSettings, setTrainSpeed, getTrainSpeed: () => currentTrainSpeed, getTrainPosition: () => new THREE.Vector3(trainPosition, terrainHeight(trainPosition, 0) + 2.2, 0) };
 }
