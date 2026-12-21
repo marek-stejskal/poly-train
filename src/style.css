@@ -51,3 +51,12 @@ canvas { display: block; width: 100%; height: 100%; }
 .range-labels { display:flex; justify-content:space-between; margin-top:-3px; margin-bottom:18px; color:#929d94; font:8px 'DM Mono',monospace; }
 .debug-footer { padding:10px 18px; border-top:1px solid #dce4d9; color:#8a978d; font:8px 'DM Mono',monospace; }
 @media(max-width:600px) { #debug-panel { top:70px; right:12px; width:min(290px,calc(100vw - 24px)); } #debug-toggle { right:12px; bottom:58px; } }
+
+/* Train controls */
+#train-controls { position:absolute; z-index:3; left:28px; bottom:24px; width:250px; padding:13px 15px; border:1px solid #ffffff99; border-radius:9px; background:#f3f5eddf; color:#263b30; box-shadow:0 8px 26px #1c332522; backdrop-filter:blur(12px); }
+.train-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font:9px 'DM Mono',monospace; letter-spacing:.06em; }
+.train-heading span { color:#58745d; }
+.train-buttons { display:flex; gap:7px; }
+.train-buttons button { flex:1; border:0; border-radius:5px; padding:10px 7px; background:#315b48; color:#fff; font:9px 'DM Mono',monospace; cursor:pointer; }
+.train-buttons button:last-child { background:#7b5548; }
+@media(max-width:600px) { #train-controls { left:12px; bottom:58px; width:220px; } }
