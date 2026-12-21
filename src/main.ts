@@ -28,9 +28,10 @@ controls.dampingFactor = .055;
 controls.maxPolarAngle = Math.PI * .48;
 controls.minDistance = 18;
 controls.maxDistance = 260;
-controls.enabled = false;
+controls.enabled = true;
 
-scene.add(new THREE.HemisphereLight('#f0f7e9', '#65765e', 2.0));
+const hemisphere = new THREE.HemisphereLight('#f0f7e9', '#65765e', 2.0);
+scene.add(hemisphere);
 const sun = new THREE.DirectionalLight('#fff1d2', 2.7);
 sun.position.set(-65, 110, 55);
 sun.castShadow = true;
@@ -51,7 +52,8 @@ const cameraTarget = new THREE.Vector3();
 const desiredCamera = new THREE.Vector3();
 function applyCameraMode(): void {
   activeCameraMode = cameraType.value;
-  controls.enabled = activeCameraMode === 'free' && !cameraFollowEnabled;
+  controls.enabled = activeCameraMode !== 'cockpit';
+  controls.maxPolarAngle = activeCameraMode === 'top' ? 0.035 : Math.PI * .48;
   if (activeCameraMode === 'cockpit') cameraFollowEnabled = true;
   cameraFollow.checked = cameraFollowEnabled;
   cameraInitialized = false;
@@ -59,9 +61,10 @@ function applyCameraMode(): void {
 cameraType.addEventListener('change', applyCameraMode);
 cameraFollow.addEventListener('change', () => {
   cameraFollowEnabled = cameraFollow.checked;
-  controls.enabled = activeCameraMode === 'free' && !cameraFollowEnabled;
+  controls.enabled = activeCameraMode !== 'cockpit';
   cameraInitialized = false;
 });
+applyCameraMode();
 
 // 3D cloud clusters: each cloud is a group of low-poly icosahedrons.
 const cloudGroup = new THREE.Group();
@@ -113,14 +116,23 @@ const weatherType = document.querySelector<HTMLSelectElement>('#weather-type')!;
 const windInput = document.querySelector<HTMLInputElement>('#wind-strength')!;
 const windValue = document.querySelector<HTMLElement>('#wind-strength-value')!;
 let windStrength = Number(windInput.value) / 100;
+const precipitationInput = document.querySelector<HTMLInputElement>('#precipitation-density')!;
+const precipitationValue = document.querySelector<HTMLElement>('#precipitation-density-value')!;
+let precipitationDensity = Number(precipitationInput.value);
+function applyPrecipitationDensity(): void {
+  precipitationDensity = Number(precipitationInput.value);
+  weatherGeometry.setDrawRange(0, Math.round(weatherCount * precipitationDensity / 100));
+  precipitationValue.textContent = `${precipitationDensity} %`;
+  weatherParticles.visible = weatherType.value !== 'clear' && precipitationDensity > 0;
+}
 let weatherTime = 0;
 let lightningTimer = 0;
-const weatherCount = 1800;
+const weatherCount = 16000;
 const weatherPositions = new Float32Array(weatherCount * 3);
 const weatherGeometry = new THREE.BufferGeometry();
 weatherGeometry.setAttribute('position', new THREE.BufferAttribute(weatherPositions, 3));
-const rainMaterial = new THREE.PointsMaterial({ color: '#c9e8ff', size: .34, transparent: true, opacity: .78, depthWrite: false });
-const snowMaterial = new THREE.PointsMaterial({ color: '#ffffff', size: .8, transparent: true, opacity: .95, depthWrite: false });
+const rainMaterial = new THREE.PointsMaterial({ color: '#c9e8ff', size: .62, transparent: true, opacity: .9, depthWrite: false });
+const snowMaterial = new THREE.PointsMaterial({ color: '#ffffff', size: 1.15, transparent: true, opacity: .98, depthWrite: false });
 const weatherParticles = new THREE.Points(weatherGeometry, rainMaterial);
 weatherParticles.frustumCulled = false;
 scene.add(weatherParticles);
@@ -128,25 +140,33 @@ const lightning = new THREE.PointLight('#dceaff', 0, 260, 1.6);
 scene.add(lightning);
 function setWeatherMode(): void {
   const mode = weatherType.value;
-  weatherParticles.visible = mode !== 'clear';
   weatherParticles.material = mode === 'snow' ? snowMaterial : rainMaterial;
+  applyPrecipitationDensity();
   if (mode === 'storm') { cloudMaterial.color.set('#596575'); cloudMaterial.opacity = .98; }
   else { cloudMaterial.color.set('#ffffff'); cloudMaterial.opacity = .94; }
 }
-for (let i = 0; i < weatherCount; i++) { weatherPositions[i * 3] = (Math.random() - .5) * 180; weatherPositions[i * 3 + 1] = Math.random() * 110; weatherPositions[i * 3 + 2] = (Math.random() - .5) * 180; }
+for (let i = 0; i < weatherCount; i++) {
+  weatherPositions[i * 3] = -5 + (Math.random() - .5) * 150;
+  weatherPositions[i * 3 + 1] = Math.random() * 110;
+  weatherPositions[i * 3 + 2] = (Math.random() - .5) * 150;
+}
+weatherGeometry.setDrawRange(0, Math.round(weatherCount * precipitationDensity / 100));
 weatherGeometry.attributes.position.needsUpdate = true;
 weatherType.addEventListener('change', setWeatherMode);
 windInput.addEventListener('input', () => { windStrength = Number(windInput.value) / 100; windValue.textContent = `${windInput.value} %`; });
+precipitationInput.addEventListener('input', applyPrecipitationDensity);
 setWeatherMode();
 
 function applyAtmosphere(): void {
   const daylight = Math.max(0, Math.sin((timeOfDay - 6) / 12 * Math.PI));
   const angle = (timeOfDay - 6) / 24 * Math.PI * 2;
   sun.position.set(Math.cos(angle) * 90, 18 + daylight * 105, Math.sin(angle) * 75);
-  sun.intensity = .18 + daylight * 2.7;
-  sun.color.set(timeOfDay < 7 || timeOfDay > 18 ? '#f0a36d' : '#fff1d2');
-  const sky = timeOfDay < 6 || timeOfDay > 19 ? '#26384b'
-    : timeOfDay < 8 || timeOfDay > 17 ? '#d9b49a'
+  const night = daylight < .08;
+  hemisphere.intensity = night ? .075 : .28 + daylight * .72;
+  sun.intensity = .012 + daylight * 2.7;
+  sun.color.set(timeOfDay < 7 || timeOfDay > 18 ? '#c17c58' : '#fff1d2');
+  const sky = night ? '#030711'
+    : timeOfDay < 8 || timeOfDay > 17 ? '#b98e79'
     : season === 'winter' ? '#cbd8df' : '#c7e1d4';
   scene.background = new THREE.Color(sky);
   const fogRange = Number(document.querySelector<HTMLInputElement>('#view-distance')?.value ?? 3) * 64;
@@ -276,15 +296,19 @@ function animate(): void {
     else if (activeCameraMode === 'top') desiredCamera.set(train.x, train.y + 90, train.z + .01);
     else if (activeCameraMode === 'top-isometric') desiredCamera.set(train.x - 35, train.y + 48, train.z + 35);
     else desiredCamera.copy(camera.position);
-    if (!cameraInitialized) { camera.position.copy(desiredCamera); cameraInitialized = true; }
-    else if (activeCameraMode !== 'free') camera.position.lerp(desiredCamera, 1 - Math.exp(-4.5 * delta));
-    controls.target.lerp(cameraTarget, 1 - Math.exp(-5 * delta));
-    camera.lookAt(controls.target);
-  } else if (activeCameraMode !== 'free') {
-    desiredCamera.set(78, 66, 92);
-    camera.position.lerp(desiredCamera, 1 - Math.exp(-2 * delta));
-    controls.target.lerp(new THREE.Vector3(0, 2, 0), 1 - Math.exp(-2 * delta));
-    camera.lookAt(controls.target);
+    if (!cameraInitialized) {
+      camera.position.copy(desiredCamera);
+      controls.target.copy(cameraTarget);
+      cameraInitialized = true;
+    } else {
+      const shift = cameraTarget.clone().sub(controls.target);
+      camera.position.add(shift);
+      controls.target.copy(cameraTarget);
+    }
+    if (activeCameraMode === 'cockpit') {
+      camera.position.copy(desiredCamera);
+      camera.lookAt(train.x + 24, train.y + 3, train.z);
+    }
   }
   for (const cloud of cloudGroup.children) {
     cloud.position.x += (Number(cloud.userData.drift) + windStrength * 4) * delta;
@@ -293,12 +317,16 @@ function animate(): void {
   weatherTime += delta;
   for (let i = 0; i < weatherCount; i++) {
     const p = i * 3, snow = weatherType.value === 'snow';
-    weatherPositions[p] += (windStrength * 13 + (snow ? Math.sin(weatherTime * .8 + i) * 1.1 : 0)) * delta;
-    weatherPositions[p + 1] -= (snow ? 4 : 28 + windStrength * 34) * delta;
-    weatherPositions[p + 2] += windStrength * 4 * delta;
-    if (weatherPositions[p + 1] < train.y - 8) { weatherPositions[p] = (Math.random() - .5) * 180; weatherPositions[p + 1] = train.y + 65 + Math.random() * 55; weatherPositions[p + 2] = (Math.random() - .5) * 180; }
+    weatherPositions[p] += (windStrength * (snow ? 12 : 22) + (snow ? Math.sin(weatherTime * .8 + i) * 1.1 : 0)) * delta;
+    weatherPositions[p + 1] -= (snow ? 3.2 : 34 + windStrength * 48) * delta;
+    weatherPositions[p + 2] += windStrength * 7 * delta;
+    const px = weatherPositions[p], py = weatherPositions[p + 1], pz = weatherPositions[p + 2];
+    if (py < terrainHeight(px, pz) + .5 || Math.abs(px - train.x) > 90 || Math.abs(pz - train.z) > 90) {
+      weatherPositions[p] = train.x + (Math.random() - .5) * 150;
+      weatherPositions[p + 1] = train.y + 55 + Math.random() * 65;
+      weatherPositions[p + 2] = train.z + (Math.random() - .5) * 150;
+    }
   }
-  weatherParticles.position.set(train.x, 0, train.z);
   weatherGeometry.attributes.position.needsUpdate = true;
   if (weatherType.value === 'storm') {
     lightningTimer -= delta;

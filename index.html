@@ -73,6 +73,9 @@
           <input id="cloud-density" type="range" min="0" max="18" step="1" value="18">
           <label for="weather-type">Srážky</label>
           <select id="weather-type"><option value="clear">Bez srážek</option><option value="rain">Déšť</option><option value="snow">Sníh</option><option value="storm">Bouřka</option></select>
+          <label for="precipitation-density">Intenzita srážek <output id="precipitation-density-value">70 %</output></label>
+          <input id="precipitation-density" type="range" min="0" max="100" step="1" value="70">
+          <div class="range-labels"><span>0 %</span><span>100 %</span></div>
           <label for="wind-strength">Síla větru <output id="wind-strength-value">25 %</output></label>
           <input id="wind-strength" type="range" min="0" max="100" step="1" value="25">
           <p>Déšť a sníh tvoří prostorové částice. Bouřka přidává světelné záblesky. Vítr ovlivňuje směr a rychlost pohybu srážek i mraků.</p>
