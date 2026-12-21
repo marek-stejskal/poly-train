@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createWorld } from './world';
+import { createWorld, terrainHeight } from './world';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -83,7 +83,7 @@ function applyVisibleFog(): void {
   fogMaterial.opacity = fogDensity / 100 * .34;
   fogGroup.visible = fogDensity > 0;
   for (const bank of fogGroup.children) {
-    bank.position.y = fogHeight + 3 + Math.sin(bank.position.x * .03) * 1.2;
+    bank.position.y = terrainHeight(bank.position.x, bank.position.z) + fogHeight + 3 + Math.sin(bank.position.x * .03) * 1.2;
   }
 }
 let season: 'spring' | 'summer' | 'autumn' | 'winter' = 'summer';
@@ -175,7 +175,7 @@ function applyWorldSettings(): void {
   fogDensity = Number(fogDensityInput.value);
   fogHeight = Number(fogHeightInput.value);
   fogGroup.visible = fogDensity > 0;
-  fogGroup.scale.setScalar(Number(cloudDensityInput.value) / 18);
+  cloudGroup.children.forEach((cloud, index) => { cloud.visible = index < Number(cloudDensityInput.value); });
   applyVisibleFog();
   applyAtmosphere();
 }
